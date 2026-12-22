@@ -875,10 +875,17 @@ internal static class CartoonTheme
         };
     }
 
-    public static void AdjustEmailListColumns(ListView listView, ImageList rowHeightImageList)
+    public static T? FindControl<T>(Control root, string name) where T : Control
+    {
+        Control[] matches = root.Controls.Find(name, searchAllChildren: true);
+        return matches.Length > 0 ? matches[0] as T : null;
+    }
+
+    public static void AdjustEmailListColumns(ListView listView, ImageList? rowHeightImageList)
     {
         if (listView.Columns.Count < 4) return;
-        int estimatedContentHeight = listView.Items.Count * rowHeightImageList.ImageSize.Height;
+        int rowHeight = rowHeightImageList?.ImageSize.Height ?? 48;
+        int estimatedContentHeight = listView.Items.Count * rowHeight;
         int availableHeight = Math.Max(0, listView.ClientSize.Height - 34);
         int scrollReserve = estimatedContentHeight > availableHeight ? SystemInformation.VerticalScrollBarWidth : 0;
         int reserved = listView.Columns[0].Width + listView.Columns[1].Width + listView.Columns[3].Width + scrollReserve;

@@ -11,9 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Update="UI\*.cs">
-      <SubType>Code</SubType>
-    </Compile>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageReference Include="MailKit" Version="5.2.0" />
+    <PackageReference Include="MimeKit" Version="5.2.0" />
+    <PackageReference Include="MimeKit.Core" Version="5.2.0" />
+    <PackageReference Include="MimeKit.Cryptography" Version="5.2.0" />
   </ItemGroup>
 
 </Project>

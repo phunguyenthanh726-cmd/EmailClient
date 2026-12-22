@@ -5,6 +5,6 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        InitializeCartoonUi();
+        UI.MainFormUi.Apply(this);
     }
 }

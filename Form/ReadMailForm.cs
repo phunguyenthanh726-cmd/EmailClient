@@ -5,6 +5,6 @@ public partial class ReadMailForm : Form
     public ReadMailForm()
     {
         InitializeComponent();
-        InitializeCartoonUi();
+        UI.ReadMailFormUi.Apply(this);
     }
 }
