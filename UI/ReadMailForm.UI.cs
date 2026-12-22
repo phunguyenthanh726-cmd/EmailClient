@@ -4,15 +4,10 @@ using EmailClient.UI;
 namespace EmailClient;
 
 /// <summary>
-/// Phần giao diện Cartoon của ReadMailForm.
-/// Sinh viên viết logic tải tệp đính kèm và chuyển sang màn hình Reply trong ReadMailForm.cs.
+/// Lớp hiển thị thuần giao diện Cartoon cho ReadMailForm (không chứa logic nghiệp vụ hay dữ liệu mẫu).
 /// </summary>
 partial class ReadMailForm
 {
-    private string _senderInitial = "M";
-    private int _avatarIndex;
-    private bool _isHtmlMail = true;
-
     private void InitializeCartoonUi()
     {
         if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
@@ -32,16 +27,51 @@ partial class ReadMailForm
         CartoonTheme.StyleConfettiCanvas(pnlContainer, compact: true);
         CartoonTheme.StyleHeroBanner(pnlHeroBanner, pnlHeroIcon, lblHeroTitle, null, HeroIconKind.OpenLetter);
         CartoonTheme.StyleHeroPill(lblFormatBadge, () =>
-            _isHtmlMail
+            wbHtmlBody.Visible
                 ? (CartoonTheme.OrchidPurple, CartoonTheme.OrchidLedge, Color.White)
                 : (CartoonTheme.DuoSky, CartoonTheme.DuoSkyLedge, Color.White),
             glossy: false);
+        wbHtmlBody.VisibleChanged += (_, _) => lblFormatBadge.Invalidate();
+        lblFormatBadge.TextChanged += (_, _) => lblFormatBadge.Invalidate();
 
-        CartoonTheme.StyleSenderAvatar(pnlSenderAvatar, () => _senderInitial, () => _avatarIndex);
+        string GetSenderText()
+        {
+            string raw = lblFrom.Text.Trim();
+            if (raw.StartsWith("Từ:", StringComparison.OrdinalIgnoreCase))
+            {
+                raw = raw[3..].Trim();
+            }
+            return raw;
+        }
+
+        CartoonTheme.StyleSenderAvatar(
+            pnlSenderAvatar,
+            () =>
+            {
+                string sender = GetSenderText();
+                return string.IsNullOrEmpty(sender) || sender == "..." ? "?" : sender[0].ToString().ToUpperInvariant();
+            },
+            () => GetSenderText().GetHashCode());
+        lblFrom.TextChanged += (_, _) => pnlSenderAvatar.Invalidate();
+
         CartoonTheme.StyleChunkyCard(pnlHeaderCard);
         CartoonTheme.StyleChunkyCard(pnlAttachmentCard, CartoonTheme.CreamGoldBg, CartoonTheme.CreamGoldBorder, CartoonTheme.CreamGoldLedge);
         CartoonTheme.StyleChunkyCard(pnlBodyCard);
         CartoonTheme.StyleToyButton(btnReply, ToyButtonStyle.Sky);
+
+        flpAttachments.ControlAdded += (_, e) =>
+        {
+            if (e.Control is Button chip)
+            {
+                CartoonTheme.StyleAttachmentChip(chip, this);
+                float scale = DeviceDpi / 96f;
+                int desiredHeight = chip.Height + (int)Math.Ceiling(28 * scale);
+                pnlAttachmentCard.Height = desiredHeight;
+                int vPad = Math.Max(8, (desiredHeight - 4 - chip.Height) / 2);
+                pnlAttachmentCard.Padding = new Padding(16, vPad, 16, vPad + 4);
+                pnlAttachmentCard.Invalidate();
+            }
+        };
 
         void AlignHero()
         {
@@ -55,76 +85,5 @@ partial class ReadMailForm
         pnlHeroBanner.Layout += (_, _) => AlignHero();
         pnlHeroBanner.Resize += (_, _) => { AlignHero(); pnlHeroBanner.Invalidate(); };
         AlignHero();
-    }
-
-    private void SetHeaderUi(string subject, string from, string to, string dateText)
-    {
-        _senderInitial = string.IsNullOrWhiteSpace(from) ? "?" : from.Trim()[0].ToString().ToUpperInvariant();
-        _avatarIndex = Math.Abs((from ?? string.Empty).GetHashCode());
-
-        Text = string.IsNullOrWhiteSpace(subject) ? "Đọc thư" : $"Đọc thư — {subject}";
-        lblSubject.Text = string.IsNullOrWhiteSpace(subject) ? "(Không có tiêu đề)" : subject;
-        lblFrom.Text = $"Từ: {from}";
-        lblTo.Text = $"Đến: {to}";
-        lblDate.Text = $"Ngày: {dateText}";
-        pnlSenderAvatar.Invalidate();
-    }
-
-    private void SetBodyUi(string? htmlBody, string? textBody)
-    {
-        _isHtmlMail = !string.IsNullOrWhiteSpace(htmlBody);
-        lblFormatBadge.Text = _isHtmlMail ? "ĐỊNH DẠNG HTML" : "VĂN BẢN THUẦN";
-        lblFormatBadge.Invalidate();
-
-        if (_isHtmlMail)
-        {
-            rtbTextBody.Visible = false;
-            wbHtmlBody.Visible = true;
-            wbHtmlBody.DocumentText = CartoonTheme.WrapHtmlDocument(htmlBody!);
-        }
-        else
-        {
-            wbHtmlBody.Visible = false;
-            rtbTextBody.Visible = true;
-            rtbTextBody.Text = textBody ?? string.Empty;
-        }
-    }
-
-    private void SetAttachmentsUi(IReadOnlyList<string>? attachmentNames, Action<string> onDownloadClick)
-    {
-        flpAttachments.SuspendLayout();
-        try
-        {
-            foreach (Control old in flpAttachments.Controls)
-            {
-                old.Dispose();
-            }
-            flpAttachments.Controls.Clear();
-
-            bool hasAttachments = attachmentNames is { Count: > 0 };
-            pnlAttachmentCard.Visible = hasAttachments;
-            pnlSpacerAfterAttachments.Visible = hasAttachments;
-
-            if (!hasAttachments) return;
-
-            float scale = DeviceDpi / 96f;
-            int maxChipHeight = 32;
-            foreach (string fileName in attachmentNames!)
-            {
-                Button chip = CartoonTheme.CreateAttachmentDownloadChip(this, fileName, onDownloadClick);
-                maxChipHeight = Math.Max(maxChipHeight, chip.Height);
-                flpAttachments.Controls.Add(chip);
-            }
-
-            int desiredHeight = maxChipHeight + (int)Math.Ceiling(28 * scale);
-            pnlAttachmentCard.Height = desiredHeight;
-            int vPad = Math.Max(8, (desiredHeight - 4 - maxChipHeight) / 2);
-            pnlAttachmentCard.Padding = new Padding(16, vPad, 16, vPad + 4);
-            pnlAttachmentCard.Invalidate();
-        }
-        finally
-        {
-            flpAttachments.ResumeLayout();
-        }
     }
 }

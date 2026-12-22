@@ -113,7 +113,7 @@ partial class ComposeMailForm
         lblModeBadge.Name = "lblModeBadge";
         lblModeBadge.Size = new Size(142, 30);
         lblModeBadge.TabIndex = 2;
-        lblModeBadge.Text = "CHẾ ĐỘ THƯỜNG";
+        lblModeBadge.Text = "VĂN BẢN THUẦN";
         lblModeBadge.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // pnlFooter
@@ -304,7 +304,7 @@ partial class ComposeMailForm
         pnlOptionsCard.Location = new Point(18, 140);
         pnlOptionsCard.Name = "pnlOptionsCard";
         pnlOptionsCard.Padding = new Padding(3, 3, 3, 7);
-        pnlOptionsCard.Size = new Size(824, 68);
+        pnlOptionsCard.Size = new Size(824, 118);
         pnlOptionsCard.TabIndex = 2;
         // 
         // pnlOptionsRow
@@ -353,7 +353,7 @@ partial class ComposeMailForm
         // 
         btnInsertInlineImage.BackColor = Color.White;
         btnInsertInlineImage.Cursor = Cursors.Hand;
-        btnInsertInlineImage.Enabled = false;
+        btnInsertInlineImage.Enabled = true;
         btnInsertInlineImage.FlatAppearance.BorderSize = 0;
         btnInsertInlineImage.FlatStyle = FlatStyle.Flat;
         btnInsertInlineImage.Font = new Font("Segoe UI", 9.25F, FontStyle.Bold, GraphicsUnit.Point);
@@ -376,7 +376,7 @@ partial class ComposeMailForm
         pnlSelectedFiles.Padding = new Padding(16, 8, 16, 8);
         pnlSelectedFiles.Size = new Size(818, 52);
         pnlSelectedFiles.TabIndex = 1;
-        pnlSelectedFiles.Visible = false;
+        pnlSelectedFiles.Visible = true;
         // 
         // lblSelectedFiles
         // 

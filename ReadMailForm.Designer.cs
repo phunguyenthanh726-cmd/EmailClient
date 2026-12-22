@@ -162,7 +162,7 @@ partial class ReadMailForm
         lblSubject.Name = "lblSubject";
         lblSubject.Size = new Size(612, 34);
         lblSubject.TabIndex = 0;
-        lblSubject.Text = "Thông báo hạn nộp Lab 5 — Email Client";
+        lblSubject.Text = "Tiêu đề thư";
         lblSubject.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblFrom
@@ -175,7 +175,7 @@ partial class ReadMailForm
         lblFrom.Name = "lblFrom";
         lblFrom.Size = new Size(612, 24);
         lblFrom.TabIndex = 1;
-        lblFrom.Text = "Từ: Giảng viên NT106 <gv.nt106@uit.edu.vn>";
+        lblFrom.Text = "Từ: ...";
         lblFrom.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblTo
@@ -188,7 +188,7 @@ partial class ReadMailForm
         lblTo.Name = "lblTo";
         lblTo.Size = new Size(612, 23);
         lblTo.TabIndex = 2;
-        lblTo.Text = "Đến: sinhvien@gmail.com";
+        lblTo.Text = "Đến: ...";
         lblTo.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblDate
@@ -201,7 +201,7 @@ partial class ReadMailForm
         lblDate.Name = "lblDate";
         lblDate.Size = new Size(612, 22);
         lblDate.TabIndex = 3;
-        lblDate.Text = "Ngày: Thứ Ba, 22/12/2026 09:15";
+        lblDate.Text = "Ngày: ...";
         lblDate.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // pnlReplyAction

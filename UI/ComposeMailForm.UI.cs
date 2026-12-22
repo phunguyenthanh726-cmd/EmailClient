@@ -5,8 +5,7 @@ using EmailClient.UI;
 namespace EmailClient;
 
 /// <summary>
-/// Phần giao diện Cartoon của ComposeMailForm.
-/// Sinh viên viết logic gửi SMTP (BodyBuilder, cid:, ProtocolLogger) trong ComposeMailForm.cs.
+/// Lớp hiển thị thuần giao diện Cartoon cho ComposeMailForm (không chứa logic nghiệp vụ hay dữ liệu mẫu).
 /// </summary>
 partial class ComposeMailForm
 {
@@ -36,6 +35,8 @@ partial class ComposeMailForm
                 ? (CartoonTheme.DuoGold, CartoonTheme.DuoGoldLedge, CartoonTheme.DuoGoldText)
                 : (CartoonTheme.NeutralPillBg, CartoonTheme.NeutralPillLedge, CartoonTheme.NeutralPillText),
             glossy: false);
+        chkIsHtml.CheckedChanged += (_, _) => lblModeBadge.Invalidate();
+        lblModeBadge.TextChanged += (_, _) => lblModeBadge.Invalidate();
 
         CartoonTheme.StyleChunkyCard(pnlRecipientCard);
         CartoonTheme.StyleChunkyCard(pnlOptionsCard);
@@ -70,6 +71,17 @@ partial class ComposeMailForm
             pnlSelectedFiles.Invalidate();
         };
 
+        flpSelectedFiles.ControlAdded += (_, e) =>
+        {
+            if (e.Control is Button chip)
+            {
+                bool isInline = chip.Text.Contains("cid", StringComparison.OrdinalIgnoreCase);
+                CartoonTheme.StyleStickerChip(chip, this, isInline);
+                UpdateOptionsCardHeight();
+            }
+        };
+        flpSelectedFiles.ControlRemoved += (_, _) => UpdateOptionsCardHeight();
+
         CartoonTheme.StyleInputBox(pnlToBox, txtTo);
         CartoonTheme.StyleInputBox(pnlSubjectBox, txtSubject);
 
@@ -78,9 +90,10 @@ partial class ComposeMailForm
         CartoonTheme.StyleToyButton(btnAttachFiles, ToyButtonStyle.Cloud);
         CartoonTheme.StyleToyButton(btnInsertInlineImage, ToyButtonStyle.Orchid);
 
-        txtBody.TextChanged += (_, _) => UpdatePlaceholderVisibility();
-        txtBody.Enter += (_, _) => UpdatePlaceholderVisibility();
-        txtBody.Leave += (_, _) => UpdatePlaceholderVisibility();
+        void TogglePlaceholder() => lblBodyPlaceholder.Visible = txtBody.TextLength == 0;
+        txtBody.TextChanged += (_, _) => TogglePlaceholder();
+        txtBody.Enter += (_, _) => TogglePlaceholder();
+        txtBody.Leave += (_, _) => TogglePlaceholder();
         lblBodyPlaceholder.Click += (_, _) => txtBody.Focus();
 
         void AlignHero()
@@ -115,133 +128,30 @@ partial class ComposeMailForm
         AlignHero();
         AlignOptionsRow();
         AlignFooter();
-
-        UpdateHtmlModeUi(chkIsHtml.Checked, isSending: false);
-        UpdatePlaceholderVisibility();
+        TogglePlaceholder();
+        Shown += (_, _) => UpdateOptionsCardHeight();
     }
 
-    private void SetReplyUi()
+    private void UpdateOptionsCardHeight()
     {
-        Text = "Trả lời thư (Reply)";
-        lblHeroTitle.Text = "TRẢ LỜI THƯ (REPLY)";
-        txtBody.SelectionStart = txtBody.TextLength;
-        txtBody.SelectionLength = 0;
-        ActiveControl = txtBody;
-    }
+        bool showStrip = IsHandleCreated ? pnlSelectedFiles.Visible : flpSelectedFiles.Controls.Count > 0;
+        float scale = DeviceDpi / 96f;
+        int chipRowHeight = (int)Math.Ceiling(52 * scale);
+        pnlOptionsCard.Height = pnlOptionsRow.Height + pnlOptionsCard.Padding.Vertical + (showStrip ? chipRowHeight : 0);
 
-    private void UpdateHtmlModeUi(bool isHtml, bool isSending)
-    {
-        btnInsertInlineImage.Enabled = isHtml && !isSending;
-        btnInsertInlineImage.Invalidate();
-        lblModeBadge.Text = isHtml ? "CHẾ ĐỘ HTML" : "VĂN BẢN THUẦN";
-        lblModeBadge.Invalidate();
-    }
-
-    private void UpdatePlaceholderVisibility()
-    {
-        lblBodyPlaceholder.Visible = txtBody.TextLength == 0;
-    }
-
-    private void SetSendingUi(bool sending)
-    {
-        btnSend.Enabled = !sending;
-        btnCancel.Enabled = !sending;
-        btnAttachFiles.Enabled = !sending;
-        chkIsHtml.Enabled = !sending;
-        btnInsertInlineImage.Enabled = !sending && chkIsHtml.Checked;
-        lblComposeStatus.Text = sending
-            ? "Đang gửi thư... Vui lòng chờ."
-            : "Hỗ trợ tiếng Việt có dấu (UTF-8 / RFC 2047)";
-    }
-
-    private void RenderSelectedFilesUi(
-        IReadOnlyList<string> attachments,
-        string? inlineImagePath,
-        Action<string> onRemoveAttachment,
-        Action onRemoveInlineImage)
-    {
-        flpSelectedFiles.SuspendLayout();
-        try
+        if (showStrip && flpSelectedFiles.Controls.Count > 0)
         {
-            foreach (Control old in flpSelectedFiles.Controls)
-            {
-                old.Dispose();
-            }
-            flpSelectedFiles.Controls.Clear();
-
-            foreach (string filePath in attachments)
-            {
-                string displayName = Path.GetFileName(filePath);
-                string capturedPath = filePath;
-                flpSelectedFiles.Controls.Add(CartoonTheme.CreateRemovableFileChip(
-                    this,
-                    displayText: $"{displayName}  ×",
-                    isInlineImage: false,
-                    onRemove: () => onRemoveAttachment(capturedPath)));
-            }
-
-            if (!string.IsNullOrWhiteSpace(inlineImagePath))
-            {
-                string imgName = Path.GetFileName(inlineImagePath);
-                flpSelectedFiles.Controls.Add(CartoonTheme.CreateRemovableFileChip(
-                    this,
-                    displayText: $"{imgName} (ảnh cid:)  ×",
-                    isInlineImage: true,
-                    onRemove: onRemoveInlineImage));
-            }
-
-            bool hasAny = flpSelectedFiles.Controls.Count > 0;
-            pnlSelectedFiles.Visible = hasAny;
-
-            float scale = DeviceDpi / 96f;
-            int chipRowHeight = (int)Math.Ceiling(56 * scale);
-            pnlOptionsCard.Height = pnlOptionsRow.Height + pnlOptionsCard.Padding.Vertical + (hasAny ? chipRowHeight : 0);
-
-            if (hasAny)
-            {
-                int chipHeight = flpSelectedFiles.Controls[0].Height;
-                int vPad = Math.Max(6, (chipRowHeight - chipHeight) / 2);
-                pnlSelectedFiles.Padding = new Padding(
-                    pnlSelectedFiles.Padding.Left,
-                    vPad,
-                    pnlSelectedFiles.Padding.Right,
-                    Math.Max(6, vPad));
-            }
-
-            pnlOptionsCard.Invalidate();
-            pnlOptionsRow.Invalidate();
-            pnlSelectedFiles.Invalidate();
-        }
-        finally
-        {
-            flpSelectedFiles.ResumeLayout();
-        }
-    }
-
-    public void LoadPreviewComposeSample(
-        string toAddress,
-        string subject,
-        bool isHtml,
-        string bodyText,
-        IEnumerable<string>? attachments = null,
-        string? inlineImageName = null)
-    {
-        txtTo.Text = toAddress;
-        txtSubject.Text = subject;
-        chkIsHtml.Checked = isHtml;
-        txtBody.Text = bodyText;
-        txtBody.SelectionStart = txtBody.TextLength;
-        txtBody.SelectionLength = 0;
-
-        _attachments.Clear();
-        if (attachments is not null)
-        {
-            _attachments.AddRange(attachments);
+            int chipHeight = flpSelectedFiles.Controls[0].Height;
+            int vPad = Math.Max(6, (chipRowHeight - chipHeight) / 2);
+            pnlSelectedFiles.Padding = new Padding(
+                pnlSelectedFiles.Padding.Left,
+                vPad,
+                pnlSelectedFiles.Padding.Right,
+                Math.Max(6, vPad));
         }
 
-        _inlineImagePath = inlineImageName;
-        UpdateHtmlModeUi(isHtml, _isSending);
-        UpdatePlaceholderVisibility();
-        RefreshSelectedFiles();
+        pnlOptionsCard.Invalidate();
+        pnlOptionsRow.Invalidate();
+        pnlSelectedFiles.Invalidate();
     }
 }

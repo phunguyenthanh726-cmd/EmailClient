@@ -559,26 +559,17 @@ internal static class CartoonTheme
         };
     }
 
-    public static Button CreateAttachmentDownloadChip(Form owner, string fileName, Action<string> onClick)
+    public static void StyleAttachmentChip(Button chip, Form owner)
     {
-        string displayText = $"{fileName} (Tải)";
-        Font chipFont = new("Segoe UI", 8.75F, FontStyle.Bold, GraphicsUnit.Point);
-        Size textSize = TextRenderer.MeasureText(displayText, chipFont);
         float scale = owner.DeviceDpi / 96f;
-        int chipHeight = Math.Max(32, (int)Math.Ceiling(textSize.Height + 14 * scale));
-
-        Button chip = new()
-        {
-            Text = displayText,
-            Font = chipFont,
-            BackColor = CreamGoldBg,
-            FlatStyle = FlatStyle.Flat,
-            Cursor = Cursors.Hand,
-            Size = new Size(Math.Min((int)(350 * scale), textSize.Width + (int)(30 * scale)), chipHeight),
-            Margin = new Padding(0, 0, (int)(10 * scale), 0),
-            Tag = fileName
-        };
+        chip.Font = new Font("Segoe UI", 8.75F, FontStyle.Bold, GraphicsUnit.Point);
+        Size textSize = TextRenderer.MeasureText(chip.Text, chip.Font);
+        chip.BackColor = CreamGoldBg;
+        chip.FlatStyle = FlatStyle.Flat;
         chip.FlatAppearance.BorderSize = 0;
+        chip.Cursor = Cursors.Hand;
+        chip.Size = new Size(Math.Min((int)(350 * scale), textSize.Width + (int)(30 * scale)), Math.Max(32, (int)Math.Ceiling(textSize.Height + 14 * scale)));
+        chip.Margin = new Padding(0, 0, (int)(10 * scale), 0);
 
         bool hovered = false;
         chip.MouseEnter += (_, _) => { hovered = true; chip.Invalidate(); };
@@ -616,28 +607,19 @@ internal static class CartoonTheme
                 hovered ? Color.White : TextPrimary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         };
-        chip.Click += (_, _) => onClick(fileName);
-        return chip;
     }
 
-    public static Button CreateRemovableFileChip(Form owner, string displayText, bool isInlineImage, Action onRemove)
+    public static void StyleStickerChip(Button chip, Form owner, bool accentOrchid)
     {
-        Font chipFont = new("Segoe UI", 8.75F, FontStyle.Bold, GraphicsUnit.Point);
-        Size measured = TextRenderer.MeasureText(displayText, chipFont);
         float scale = owner.DeviceDpi / 96f;
-        int chipHeight = Math.Max(32, (int)Math.Ceiling(measured.Height + 14 * scale));
-
-        Button chip = new()
-        {
-            Text = displayText,
-            Font = chipFont,
-            BackColor = SoftStripBg,
-            FlatStyle = FlatStyle.Flat,
-            Cursor = Cursors.Hand,
-            Size = new Size(Math.Min((int)(350 * scale), measured.Width + (int)(28 * scale)), chipHeight),
-            Margin = new Padding(0, 0, (int)(10 * scale), 0)
-        };
+        chip.Font = new Font("Segoe UI", 8.75F, FontStyle.Bold, GraphicsUnit.Point);
+        Size measured = TextRenderer.MeasureText(chip.Text, chip.Font);
+        chip.BackColor = SoftStripBg;
+        chip.FlatStyle = FlatStyle.Flat;
         chip.FlatAppearance.BorderSize = 0;
+        chip.Cursor = Cursors.Hand;
+        chip.Size = new Size(Math.Min((int)(350 * scale), measured.Width + (int)(28 * scale)), Math.Max(32, (int)Math.Ceiling(measured.Height + 14 * scale)));
+        chip.Margin = new Padding(0, 0, (int)(10 * scale), 0);
 
         bool hovered = false;
         chip.MouseEnter += (_, _) => { hovered = true; chip.Invalidate(); };
@@ -653,12 +635,12 @@ internal static class CartoonTheme
             float faceH = chip.Height - ledge - 1f;
             float radius = faceH / 2f;
 
-            Color bg = isInlineImage
+            Color bg = accentOrchid
                 ? (hovered ? OrchidSoftHover : OrchidSoftBg)
                 : (hovered ? CloudHover : Color.White);
-            Color border = isInlineImage ? OrchidPurple : CloudBorder;
-            Color ledgeColor = isInlineImage ? OrchidLedge : CloudLedge;
-            Color fg = isInlineImage ? OrchidTextDark : TextPrimary;
+            Color border = accentOrchid ? OrchidPurple : CloudBorder;
+            Color ledgeColor = accentOrchid ? OrchidLedge : CloudLedge;
+            Color fg = accentOrchid ? OrchidTextDark : TextPrimary;
 
             using (GraphicsPath lp = CreateRoundedRectPath(new RectangleF(0.5f, ledge + 0.5f, chip.Width - 1.5f, faceH), radius))
             using (SolidBrush lb = new(ledgeColor))
@@ -682,8 +664,6 @@ internal static class CartoonTheme
                 fg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         };
-        chip.Click += (_, _) => onRemove();
-        return chip;
     }
 
     public static void StyleSenderAvatar(Panel avatarPanel, Func<string> initialProvider, Func<int> colorIndexProvider)
@@ -925,12 +905,7 @@ internal static class CartoonTheme
         };
     }
 
-    public static void StyleGlossyProgressBar(
-        Panel progressPanel,
-        Panel parentBar,
-        Func<bool> isMarquee,
-        Func<float> marqueeOffset,
-        Func<int> percent)
+    public static void StyleProgressBar(Panel progressPanel, Panel parentBar)
     {
         progressPanel.Paint += (_, e) =>
         {
@@ -944,17 +919,10 @@ internal static class CartoonTheme
             using SolidBrush trackBrush = new(ProgressTrackBg);
             g.FillPath(trackBrush, trackPath);
 
-            if (isMarquee())
+            if (progressPanel.Tag is int percent && percent > 0)
             {
-                float segWidth = progressPanel.Width * 0.36f;
-                float x = marqueeOffset() * progressPanel.Width;
-                g.SetClip(trackPath);
-                PaintGlossySegment(g, new RectangleF(x, 0.5f, segWidth, progressPanel.Height - 1.5f), r);
-                g.ResetClip();
-            }
-            else if (percent() > 0)
-            {
-                float fillWidth = Math.Max(18f, (progressPanel.Width - 1.5f) * (percent() / 100f));
+                int clamped = Math.Clamp(percent, 0, 100);
+                float fillWidth = Math.Max(18f, (progressPanel.Width - 1.5f) * (clamped / 100f));
                 PaintGlossySegment(g, new RectangleF(0.5f, 0.5f, fillWidth, progressPanel.Height - 1.5f), r);
             }
         };
@@ -970,43 +938,6 @@ internal static class CartoonTheme
         using GraphicsPath shinePath = CreateRoundedRectPath(shine, 2f);
         using SolidBrush shineBrush = new(DuoGreenShine);
         g.FillPath(shineBrush, shinePath);
-    }
-
-    public static string WrapHtmlDocument(string rawHtml)
-    {
-        return $$"""
-            <!DOCTYPE html>
-            <html lang="vi">
-            <head>
-              <meta charset="utf-8" />
-              <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-              <style>
-                body {
-                  margin: 4px 6px;
-                  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-                  font-size: 14.5px;
-                  line-height: 1.68;
-                  color: #1E1B4B;
-                  background-color: #FFFFFF;
-                }
-                p { margin: 0 0 12px 0; }
-                code {
-                  font-family: Consolas, 'Courier New', monospace;
-                  font-size: 13px;
-                  background: #F3E8FF;
-                  color: #6C3CE9;
-                  font-weight: 600;
-                  padding: 2px 7px;
-                  border-radius: 7px;
-                }
-                img { max-width: 100%; height: auto; border-radius: 12px; }
-              </style>
-            </head>
-            <body>
-            {{rawHtml}}
-            </body>
-            </html>
-            """;
     }
 
     public static GraphicsPath CreateRoundedRectPath(RectangleF bounds, float radius)

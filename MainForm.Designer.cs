@@ -9,7 +9,6 @@ partial class MainForm
         if (disposing)
         {
             components?.Dispose();
-            _progressTimer?.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -166,7 +165,7 @@ partial class MainForm
         lblUnreadBadge.Name = "lblUnreadBadge";
         lblUnreadBadge.Size = new Size(124, 32);
         lblUnreadBadge.TabIndex = 3;
-        lblUnreadBadge.Text = "★ 1 thư mới";
+        lblUnreadBadge.Text = "★ 0 thư mới";
         lblUnreadBadge.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // lblProtocolBadge
@@ -213,7 +212,7 @@ partial class MainForm
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(320, 17);
         lblStatus.TabIndex = 1;
-        lblStatus.Text = "Trạng thái: Sẵn sàng · Chưa kết nối máy chủ";
+        lblStatus.Text = "Trạng thái: Sẵn sàng";
         // 
         // pnlProgressBar
         // 
@@ -839,7 +838,7 @@ partial class MainForm
         lblListHint.Name = "lblListHint";
         lblListHint.Size = new Size(1056, 36);
         lblListHint.TabIndex = 0;
-        lblListHint.Text = "Nhấp đúp vào bất kỳ thư nào để mở đọc chi tiết nhé!";
+        lblListHint.Text = "Nhấp đúp vào một dòng bất kỳ để mở cửa sổ đọc chi tiết thư";
         lblListHint.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // MainForm
