@@ -811,6 +811,7 @@ partial class MainForm
         btnSignOut.TabIndex = 5;
         btnSignOut.Text = "Đăng xuất";
         btnSignOut.UseVisualStyleBackColor = false;
+        btnSignOut.Click += btnSignOut_Click;
         // 
         // pnlConnHeader
         // 
