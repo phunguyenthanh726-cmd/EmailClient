@@ -16,24 +16,6 @@ namespace EmailClient.Services
     {
 
 
-        public MimeMessage CreatePlainTextMessage(
-            string fromEmail,
-            string toEmail,
-            string subject,
-            string content)
-        {
-            MimeMessage message = new MimeMessage();
-            MailboxAddress sender = new MailboxAddress("", fromEmail);
-            message.From.Add(sender);
-            MailboxAddress receiver = MailboxAddress.Parse(toEmail);
-            message.To.Add(receiver);
-            message.Subject = subject;
-            TextPart body = new TextPart();
-            body.Text = content;
-            message.Body = body;
-            return message;
-        }
-
 
         public async Task SendEmailAsync(
             MimeMessage message,

@@ -46,6 +46,7 @@ partial class ComposeMailForm
         lblSubject = new Label();
         pnlSubjectBox = new Panel();
         txtSubject = new TextBox();
+        ofdAttachments = new OpenFileDialog();
         pnlHeroBanner.SuspendLayout();
         pnlFooter.SuspendLayout();
         pnlMainContainer.SuspendLayout();
@@ -328,6 +329,7 @@ partial class ComposeMailForm
         btnAttachFiles.TabIndex = 1;
         btnAttachFiles.Text = "+ Đính kèm tệp";
         btnAttachFiles.UseVisualStyleBackColor = false;
+        btnAttachFiles.Click += btnAttachFiles_Click;
         // 
         // chkIsHtml
         // 
@@ -454,6 +456,13 @@ partial class ComposeMailForm
         txtSubject.Size = new Size(668, 22);
         txtSubject.TabIndex = 0;
         // 
+        // ofdAttachments
+        // 
+        ofdAttachments.FileName = "openFileDialog1";
+        ofdAttachments.Filter = "All files (*.*)\\|*.*";
+        ofdAttachments.Multiselect = true;
+        ofdAttachments.Title = "Chọn tệp đính kèm";
+        // 
         // ComposeMailForm
         // 
         AutoScaleDimensions = new SizeF(120F, 120F);
@@ -532,4 +541,5 @@ partial class ComposeMailForm
     private Panel pnlEditorHost = null!;
     private TextBox txtBody = null!;
     private Label lblBodyPlaceholder = null!;
+    private OpenFileDialog ofdAttachments;
 }

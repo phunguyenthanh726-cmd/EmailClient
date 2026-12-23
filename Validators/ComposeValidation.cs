@@ -28,5 +28,21 @@ namespace EmailClient.Validators
             }
             return new ServiceResult(true, "");
         }
+        public static ServiceResult ValidateDraft(MailDraft draft)
+        {
+            ServiceResult result = ValidateRecipient(draft.To);
+            if (!result.IsSuccess)
+            {
+                return result;
+            }
+            foreach(string path in draft.AttachmentsPaths)
+            {
+                if(!File.Exists(path))
+                {
+                    return new ServiceResult(false, "Tệp đính kèo đéo tồn tại");
+                }
+            }
+            return new ServiceResult(true, string.Empty);
+        }
     }
 }

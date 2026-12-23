@@ -5,12 +5,15 @@ using MimeKit;
 using System.Net.Sockets;
 using System.Diagnostics;
 namespace EmailClient;
+
 public partial class ComposeMailForm : Form
 {
     private readonly MailConfig mailConfig;
     private readonly MailService mailService = new MailService();
     private readonly MailMessageFactory mailMessageFactory = new MailMessageFactory();
-    public ComposeMailForm(MailConfig mailConfig_) 
+    private readonly List<string> attachmentPaths =
+        new List<string>();
+    public ComposeMailForm(MailConfig mailConfig_)
     {
         InitializeComponent();
         UI.ComposeMailFormUi.Apply(this);
@@ -24,9 +27,10 @@ public partial class ComposeMailForm : Form
             To = txtTo.Text.Trim(),
             Subject = txtSubject.Text.Trim(),
             Content = txtBody.Text,
-            IsHtml = chkIsHtml.Checked
+            IsHtml = chkIsHtml.Checked,
+            AttachmentsPaths = new List<string>(attachmentPaths),
         };
-        ServiceResult recResult = ComposeValidation.ValidateRecipient(draft.To);
+        ServiceResult recResult = ComposeValidation.ValidateDraft(draft);
         if (!recResult.IsSuccess)
         {
             AntdUI.Message.error(this, recResult.ErrorMessage);
@@ -35,7 +39,7 @@ public partial class ComposeMailForm : Form
 
         try
         {
-            MimeMessage message = mailMessageFactory.Create(mailConfig, draft);
+            MimeMessage message = await Task.Run( ()  => mailMessageFactory.Create(mailConfig, draft));
             btnSend.Enabled = false;
             await mailService.SendEmailAsync(message, mailConfig.Email, mailConfig.AppPassword);
             AntdUI.Message.success(this, "Ngon rồi mày");
@@ -57,5 +61,30 @@ public partial class ComposeMailForm : Form
         {
             btnSend.Enabled = true;
         }
+    }
+
+    private void btnAttachFiles_Click(object sender, EventArgs e)
+    {
+        if (ofdAttachments.ShowDialog(this) != DialogResult.OK)
+            return;
+        foreach(string filePath in ofdAttachments.FileNames)
+        {
+            if (attachmentPaths.Contains(filePath))
+                continue;
+            attachmentPaths.Add(filePath);
+            AddAttachmentChip(filePath);
+        }
+    }
+    private void AddAttachmentChip(string filePath)
+    {
+        Button chip = new Button();
+        chip.Text= Path.GetFileName(filePath);
+        chip.Click += (_, _) =>
+        {
+            attachmentPaths.Remove(filePath);
+            flpSelectedFiles.Controls.Remove(chip);
+            chip.Dispose();
+        };
+        flpSelectedFiles.Controls.Add(chip);
     }
 }

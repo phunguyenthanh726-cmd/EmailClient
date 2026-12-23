@@ -134,7 +134,8 @@ internal static class ComposeMailFormUi
                 return;
             }
 
-            bool showStrip = form.IsHandleCreated ? pnlSelectedFiles.Visible : flpSelectedFiles.Controls.Count > 0;
+            bool showStrip = flpSelectedFiles.Controls.Count > 0;
+            pnlSelectedFiles.Visible = showStrip;
             float scale = form.DeviceDpi / 96f;
             int chipRowHeight = (int)Math.Ceiling(52 * scale);
             int targetHeight = pnlOptionsRow.Height + pnlOptionsCard.Padding.Vertical + (showStrip ? chipRowHeight : 0);

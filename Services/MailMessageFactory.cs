@@ -29,6 +29,10 @@ namespace EmailClient.Services
             message.To.Add(recipient);
             message.Subject = subject;
             message.Body = body.ToMessageBody();
+            foreach (string path in draft.AttachmentsPaths)
+            {
+                body.Attachments.Add(path);
+            }
             return message;
         }
     }
