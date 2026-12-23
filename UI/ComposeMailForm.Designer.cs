@@ -458,8 +458,7 @@ partial class ComposeMailForm
         // 
         // ofdAttachments
         // 
-        ofdAttachments.FileName = "openFileDialog1";
-        ofdAttachments.Filter = "All files (*.*)\\|*.*";
+        ofdAttachments.Filter = "All files (*.*)|*.*";
         ofdAttachments.Multiselect = true;
         ofdAttachments.Title = "Chọn tệp đính kèm";
         // 

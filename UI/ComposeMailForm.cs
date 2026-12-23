@@ -39,8 +39,8 @@ public partial class ComposeMailForm : Form
 
         try
         {
+            btnSend.Enabled = false
             MimeMessage message = await Task.Run( ()  => mailMessageFactory.Create(mailConfig, draft));
-            btnSend.Enabled = false;
             await mailService.SendEmailAsync(message, mailConfig.Email, mailConfig.AppPassword);
             AntdUI.Message.success(this, "Ngon rồi mày");
         }

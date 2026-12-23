@@ -28,11 +28,11 @@ namespace EmailClient.Services
             message.From.Add(sender);
             message.To.Add(recipient);
             message.Subject = subject;
-            message.Body = body.ToMessageBody();
             foreach (string path in draft.AttachmentsPaths)
             {
                 body.Attachments.Add(path);
             }
+            message.Body = body.ToMessageBody();
             return message;
         }
     }
