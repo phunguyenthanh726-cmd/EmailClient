@@ -1,0 +1,32 @@
+﻿using EmailClient.Entities;
+using MimeKit;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace EmailClient.Validators
+{
+    /// <summary>
+    /// Kiểm tra tính hợp lệ của dữ liệu soạn thư 
+    /// </summary>
+    public static class ComposeValidation
+    {
+        public static ServiceResult ValidateRecipient(string recipient)
+        {
+            if (string.IsNullOrWhiteSpace(recipient))
+            {
+                return new ServiceResult(false, "Nhập người gửi đi kìa thằng ml");
+            }
+            if(!MailboxAddress.TryParse(recipient, out MailboxAddress? mailboxAddress) 
+                || mailboxAddress is null)
+            {
+                return new ServiceResult(false, "Mỗi cái email nhập cũng ngu");
+            }
+            if(!mailboxAddress.Address.Contains("@"))
+            {
+                return new ServiceResult(false, "Mày thấy email có ai không viết @ không?");
+            }
+            return new ServiceResult(true, "");
+        }
+    }
+}

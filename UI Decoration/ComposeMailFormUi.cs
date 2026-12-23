@@ -28,6 +28,7 @@ internal static class ComposeMailFormUi
         Panel? pnlSelectedFiles = CartoonTheme.FindControl<Panel>(form, "pnlSelectedFiles");
         FlowLayoutPanel? flpSelectedFiles = CartoonTheme.FindControl<FlowLayoutPanel>(form, "flpSelectedFiles");
         Panel? pnlEditorCard = CartoonTheme.FindControl<Panel>(form, "pnlEditorCard");
+        Panel? pnlEditorHost = CartoonTheme.FindControl<Panel>(form, "pnlEditorHost");
         Panel? pnlFooter = CartoonTheme.FindControl<Panel>(form, "pnlFooter");
         Label? lblComposeStatus = CartoonTheme.FindControl<Label>(form, "lblComposeStatus");
 
@@ -54,6 +55,7 @@ internal static class ComposeMailFormUi
             pnlOptionsRow,
             pnlSelectedFiles,
             pnlEditorCard,
+            pnlEditorHost,
             pnlToBox,
             pnlSubjectBox
         }.OfType<Control>().ToArray();
@@ -135,17 +137,25 @@ internal static class ComposeMailFormUi
             bool showStrip = form.IsHandleCreated ? pnlSelectedFiles.Visible : flpSelectedFiles.Controls.Count > 0;
             float scale = form.DeviceDpi / 96f;
             int chipRowHeight = (int)Math.Ceiling(52 * scale);
-            pnlOptionsCard.Height = pnlOptionsRow.Height + pnlOptionsCard.Padding.Vertical + (showStrip ? chipRowHeight : 0);
+            int targetHeight = pnlOptionsRow.Height + pnlOptionsCard.Padding.Vertical + (showStrip ? chipRowHeight : 0);
+            if (pnlOptionsCard.Height != targetHeight)
+            {
+                pnlOptionsCard.Height = targetHeight;
+            }
 
             if (showStrip && flpSelectedFiles.Controls.Count > 0)
             {
                 int chipHeight = flpSelectedFiles.Controls[0].Height;
                 int vPad = Math.Max(6, (chipRowHeight - chipHeight) / 2);
-                pnlSelectedFiles.Padding = new Padding(
+                Padding nextPad = new(
                     pnlSelectedFiles.Padding.Left,
                     vPad,
                     pnlSelectedFiles.Padding.Right,
                     Math.Max(6, vPad));
+                if (pnlSelectedFiles.Padding != nextPad)
+                {
+                    pnlSelectedFiles.Padding = nextPad;
+                }
             }
 
             pnlOptionsCard.Invalidate();
@@ -169,41 +179,33 @@ internal static class ComposeMailFormUi
 
         if (pnlToBox is not null && txtTo is not null) CartoonTheme.StyleInputBox(pnlToBox, txtTo);
         if (pnlSubjectBox is not null && txtSubject is not null) CartoonTheme.StyleInputBox(pnlSubjectBox, txtSubject);
+        if (pnlEditorHost is not null && txtBody is not null) CartoonTheme.StyleMultilineInputBox(pnlEditorHost, txtBody, lblBodyPlaceholder);
 
         if (btnSend is not null) CartoonTheme.StyleToyButton(btnSend, ToyButtonStyle.Green);
         if (btnCancel is not null) CartoonTheme.StyleToyButton(btnCancel, ToyButtonStyle.Cloud);
         if (btnAttachFiles is not null) CartoonTheme.StyleToyButton(btnAttachFiles, ToyButtonStyle.Cloud);
         if (btnInsertInlineImage is not null) CartoonTheme.StyleToyButton(btnInsertInlineImage, ToyButtonStyle.Orchid);
 
-        void TogglePlaceholder()
+        static void SetTop(Control? ctrl, int top)
         {
-            if (lblBodyPlaceholder is not null && txtBody is not null)
-            {
-                lblBodyPlaceholder.Visible = txtBody.TextLength == 0;
-            }
+            if (ctrl is not null && ctrl.Top != top) ctrl.Top = top;
         }
 
-        if (txtBody is not null)
+        static void SetLeft(Control? ctrl, int left)
         {
-            txtBody.TextChanged += (_, _) => TogglePlaceholder();
-            txtBody.Enter += (_, _) => TogglePlaceholder();
-            txtBody.Leave += (_, _) => TogglePlaceholder();
-            if (lblBodyPlaceholder is not null)
-            {
-                lblBodyPlaceholder.Click += (_, _) => txtBody.Focus();
-            }
+            if (ctrl is not null && ctrl.Left != left) ctrl.Left = left;
         }
 
         void AlignHero()
         {
             if (pnlHeroBanner is null) return;
             int h = pnlHeroBanner.ClientSize.Height - 4;
-            if (pnlHeroIcon is not null) pnlHeroIcon.Top = Math.Max(4, (h - pnlHeroIcon.Height) / 2);
-            if (lblHeroTitle is not null) lblHeroTitle.Top = Math.Max(4, (h - lblHeroTitle.Height) / 2);
+            if (pnlHeroIcon is not null) SetTop(pnlHeroIcon, Math.Max(4, (h - pnlHeroIcon.Height) / 2));
+            if (lblHeroTitle is not null) SetTop(lblHeroTitle, Math.Max(4, (h - lblHeroTitle.Height) / 2));
             if (lblModeBadge is not null)
             {
-                lblModeBadge.Left = pnlHeroBanner.ClientSize.Width - lblModeBadge.Width - 18;
-                lblModeBadge.Top = Math.Max(4, (h - lblModeBadge.Height) / 2);
+                SetLeft(lblModeBadge, pnlHeroBanner.ClientSize.Width - lblModeBadge.Width - 18);
+                SetTop(lblModeBadge, Math.Max(4, (h - lblModeBadge.Height) / 2));
             }
         }
 
@@ -211,32 +213,39 @@ internal static class ComposeMailFormUi
         {
             if (pnlOptionsRow is null) return;
             int h = pnlOptionsRow.ClientSize.Height;
-            if (chkIsHtml is not null) chkIsHtml.Top = Math.Max(0, (h - chkIsHtml.Height) / 2);
-            if (btnAttachFiles is not null) btnAttachFiles.Top = Math.Max(0, (h - btnAttachFiles.Height) / 2);
-            if (btnInsertInlineImage is not null) btnInsertInlineImage.Top = Math.Max(0, (h - btnInsertInlineImage.Height) / 2);
+            if (chkIsHtml is not null) SetTop(chkIsHtml, Math.Max(0, (h - chkIsHtml.Height) / 2));
+            if (btnAttachFiles is not null) SetTop(btnAttachFiles, Math.Max(0, (h - btnAttachFiles.Height) / 2));
+            if (btnInsertInlineImage is not null) SetTop(btnInsertInlineImage, Math.Max(0, (h - btnInsertInlineImage.Height) / 2));
         }
 
         void AlignFooter()
         {
             if (pnlFooter is null) return;
             int h = pnlFooter.ClientSize.Height - 6;
-            if (lblComposeStatus is not null) lblComposeStatus.Top = Math.Max(0, (h - lblComposeStatus.Height) / 2);
-            if (btnCancel is not null) btnCancel.Top = Math.Max(0, (h - btnCancel.Height) / 2);
-            if (btnSend is not null) btnSend.Top = Math.Max(0, (h - btnSend.Height) / 2);
+            if (lblComposeStatus is not null) SetTop(lblComposeStatus, Math.Max(0, (h - lblComposeStatus.Height) / 2));
+            if (btnCancel is not null) SetTop(btnCancel, Math.Max(0, (h - btnCancel.Height) / 2));
+            if (btnSend is not null) SetTop(btnSend, Math.Max(0, (h - btnSend.Height) / 2));
         }
 
         if (pnlHeroBanner is not null)
         {
-            pnlHeroBanner.Layout += (_, _) => AlignHero();
+            pnlHeroBanner.HandleCreated += (_, _) => AlignHero();
             pnlHeroBanner.Resize += (_, _) => { AlignHero(); pnlHeroBanner.Invalidate(); };
         }
-        if (pnlOptionsRow is not null) pnlOptionsRow.Layout += (_, _) => AlignOptionsRow();
-        if (pnlFooter is not null) pnlFooter.Layout += (_, _) => AlignFooter();
+        if (pnlOptionsRow is not null)
+        {
+            pnlOptionsRow.HandleCreated += (_, _) => AlignOptionsRow();
+            pnlOptionsRow.Resize += (_, _) => AlignOptionsRow();
+        }
+        if (pnlFooter is not null)
+        {
+            pnlFooter.HandleCreated += (_, _) => AlignFooter();
+            pnlFooter.Resize += (_, _) => AlignFooter();
+        }
 
         AlignHero();
         AlignOptionsRow();
         AlignFooter();
-        TogglePlaceholder();
         form.Shown += (_, _) => UpdateOptionsCardHeight();
     }
 }

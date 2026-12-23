@@ -107,30 +107,47 @@ internal static class ReadMailFormUi
                     CartoonTheme.StyleAttachmentChip(chip, form);
                     float scale = form.DeviceDpi / 96f;
                     int desiredHeight = chip.Height + (int)Math.Ceiling(28 * scale);
-                    pnlAttachmentCard.Height = desiredHeight;
+                    if (pnlAttachmentCard.Height != desiredHeight)
+                    {
+                        pnlAttachmentCard.Height = desiredHeight;
+                    }
                     int vPad = Math.Max(8, (desiredHeight - 4 - chip.Height) / 2);
-                    pnlAttachmentCard.Padding = new Padding(16, vPad, 16, vPad + 4);
+                    Padding nextPad = new(16, vPad, 16, vPad + 4);
+                    if (pnlAttachmentCard.Padding != nextPad)
+                    {
+                        pnlAttachmentCard.Padding = nextPad;
+                    }
                     pnlAttachmentCard.Invalidate();
                 }
             };
+        }
+
+        static void SetTop(Control? ctrl, int top)
+        {
+            if (ctrl is not null && ctrl.Top != top) ctrl.Top = top;
+        }
+
+        static void SetLeft(Control? ctrl, int left)
+        {
+            if (ctrl is not null && ctrl.Left != left) ctrl.Left = left;
         }
 
         void AlignHero()
         {
             if (pnlHeroBanner is null) return;
             int h = pnlHeroBanner.ClientSize.Height - 4;
-            if (pnlHeroIcon is not null) pnlHeroIcon.Top = Math.Max(4, (h - pnlHeroIcon.Height) / 2);
-            if (lblHeroTitle is not null) lblHeroTitle.Top = Math.Max(4, (h - lblHeroTitle.Height) / 2);
+            if (pnlHeroIcon is not null) SetTop(pnlHeroIcon, Math.Max(4, (h - pnlHeroIcon.Height) / 2));
+            if (lblHeroTitle is not null) SetTop(lblHeroTitle, Math.Max(4, (h - lblHeroTitle.Height) / 2));
             if (lblFormatBadge is not null)
             {
-                lblFormatBadge.Left = pnlHeroBanner.ClientSize.Width - lblFormatBadge.Width - 18;
-                lblFormatBadge.Top = Math.Max(4, (h - lblFormatBadge.Height) / 2);
+                SetLeft(lblFormatBadge, pnlHeroBanner.ClientSize.Width - lblFormatBadge.Width - 18);
+                SetTop(lblFormatBadge, Math.Max(4, (h - lblFormatBadge.Height) / 2));
             }
         }
 
         if (pnlHeroBanner is not null)
         {
-            pnlHeroBanner.Layout += (_, _) => AlignHero();
+            pnlHeroBanner.HandleCreated += (_, _) => AlignHero();
             pnlHeroBanner.Resize += (_, _) => { AlignHero(); pnlHeroBanner.Invalidate(); };
         }
         AlignHero();

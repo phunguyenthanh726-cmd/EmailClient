@@ -404,18 +404,27 @@ internal static class CartoonTheme
 
     public static void StyleInputBox(Panel container, TextBox textBox, int reserveRight = 0, Control? trailingControl = null)
     {
+        void SyncColors()
+        {
+            bool isFocused = textBox.Focused && textBox.Enabled;
+            Color bg = textBox.Enabled ? (isFocused ? Color.White : InputBg) : InputDisabledBg;
+
+            if (textBox.BackColor != bg)
+            {
+                textBox.BackColor = bg;
+            }
+            if (trailingControl is not null && trailingControl.BackColor != bg)
+            {
+                trailingControl.BackColor = bg;
+            }
+        }
+
         container.Paint += (_, e) =>
         {
             bool isFocused = textBox.Focused && textBox.Enabled;
             Color bg = textBox.Enabled ? (isFocused ? Color.White : InputBg) : InputDisabledBg;
             Color border = isFocused ? InputFocusBorder : InputBorder;
             float borderWidth = isFocused ? 2.4f : 1.8f;
-
-            textBox.BackColor = bg;
-            if (trailingControl is not null)
-            {
-                trailingControl.BackColor = bg;
-            }
 
             Graphics g = e.Graphics;
             g.Clear(CardBg);
@@ -444,17 +453,126 @@ internal static class CartoonTheme
             const int left = 12;
             int rightPad = reserveRight > 0 ? reserveRight + 8 : 12;
             int width = Math.Max(20, container.ClientSize.Width - left - rightPad);
-            int top = Math.Max(4, (container.ClientSize.Height - textBox.PreferredHeight) / 2);
-            textBox.SetBounds(left, top, width, textBox.PreferredHeight);
+            int height = textBox.PreferredHeight;
+            int top = Math.Max(4, (container.ClientSize.Height - height) / 2);
+            Rectangle target = new(left, top, width, height);
+            if (textBox.Bounds != target)
+            {
+                textBox.Bounds = target;
+            }
         }
 
-        container.Layout += (_, _) => LayoutInner();
+        container.HandleCreated += (_, _) => { SyncColors(); LayoutInner(); };
+        container.DpiChangedAfterParent += (_, _) => LayoutInner();
         container.Resize += (_, _) => { LayoutInner(); container.Invalidate(); };
-        container.Click += (_, _) => { if (textBox.Enabled) textBox.Focus(); };
-        textBox.Enter += (_, _) => container.Invalidate();
-        textBox.Leave += (_, _) => container.Invalidate();
-        textBox.EnabledChanged += (_, _) => container.Invalidate();
+        container.MouseDown += (_, _) => { if (textBox.Enabled && !textBox.Focused) textBox.Focus(); };
+        textBox.Enter += (_, _) => { SyncColors(); container.Invalidate(); };
+        textBox.Leave += (_, _) => { SyncColors(); container.Invalidate(); };
+        textBox.EnabledChanged += (_, _) => { SyncColors(); container.Invalidate(); };
+
+        SyncColors();
         LayoutInner();
+    }
+
+    public static void StyleMultilineInputBox(Panel container, TextBox textBox, Label? placeholder = null)
+    {
+        bool lastFocused = textBox.Focused && textBox.Enabled;
+        bool lastEnabled = textBox.Enabled;
+
+        Padding targetPadding = new(12, 10, 10, 10);
+        if (container.Padding != targetPadding)
+        {
+            container.Padding = targetPadding;
+        }
+
+        if (placeholder is not null)
+        {
+            placeholder.AutoSize = true;
+            placeholder.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            placeholder.Cursor = Cursors.IBeam;
+            Point targetLoc = new(14, 11);
+            if (placeholder.Location != targetLoc)
+            {
+                placeholder.Location = targetLoc;
+            }
+        }
+
+        void SyncState(bool repaintBorder)
+        {
+            bool isEnabled = textBox.Enabled;
+            bool isFocused = textBox.Focused && isEnabled;
+            Color bg = isEnabled ? (isFocused ? Color.White : InputBg) : InputDisabledBg;
+
+            if (textBox.BackColor != bg)
+            {
+                textBox.BackColor = bg;
+            }
+
+            if (placeholder is not null)
+            {
+                if (placeholder.BackColor != bg)
+                {
+                    placeholder.BackColor = bg;
+                }
+                bool shouldShow = !isFocused && textBox.TextLength == 0;
+                if (placeholder.Visible != shouldShow)
+                {
+                    placeholder.Visible = shouldShow;
+                }
+            }
+
+            if (repaintBorder || isFocused != lastFocused || isEnabled != lastEnabled)
+            {
+                lastFocused = isFocused;
+                lastEnabled = isEnabled;
+                container.Invalidate();
+            }
+        }
+
+        container.Paint += (_, e) =>
+        {
+            bool isEnabled = textBox.Enabled;
+            bool isFocused = textBox.Focused && isEnabled;
+            Color bg = isEnabled ? (isFocused ? Color.White : InputBg) : InputDisabledBg;
+            Color border = isFocused ? InputFocusBorder : InputBorder;
+            float borderWidth = isFocused ? 2.4f : 1.8f;
+
+            Graphics g = e.Graphics;
+            g.Clear(CardBg);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+            RectangleF rect = new(1.2f, 1.2f, container.Width - 2.6f, container.Height - 2.6f);
+            using GraphicsPath path = CreateRoundedRectPath(rect, 12f);
+            using SolidBrush fill = new(bg);
+            g.FillPath(fill, path);
+
+            if (isEnabled)
+            {
+                g.SetClip(path);
+                using Pen crease = new(isFocused ? Color.FromArgb(224, 244, 255) : InputCrease, 2.5f);
+                g.DrawLine(crease, 6, 2.5f, container.Width - 6, 2.5f);
+                g.ResetClip();
+            }
+
+            using Pen pen = new(border, borderWidth);
+            g.DrawPath(pen, path);
+        };
+
+        container.HandleCreated += (_, _) => SyncState(repaintBorder: true);
+        container.Resize += (_, _) => container.Invalidate();
+        container.MouseDown += (_, _) => { if (textBox.Enabled && !textBox.Focused) textBox.Focus(); };
+        if (placeholder is not null)
+        {
+            placeholder.MouseDown += (_, _) => { if (textBox.Enabled && !textBox.Focused) textBox.Focus(); };
+        }
+
+        textBox.Enter += (_, _) => SyncState(repaintBorder: true);
+        textBox.Leave += (_, _) => SyncState(repaintBorder: true);
+        textBox.EnabledChanged += (_, _) => SyncState(repaintBorder: true);
+        textBox.TextChanged += (_, _) => SyncState(repaintBorder: false);
+
+        SyncState(repaintBorder: true);
     }
 
     public static void StyleToyButton(Button btn, ToyButtonStyle style)

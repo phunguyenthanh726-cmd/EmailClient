@@ -197,31 +197,41 @@ internal static class MainFormUi
             };
         }
 
+        static void SetTop(Control? ctrl, int top)
+        {
+            if (ctrl is not null && ctrl.Top != top) ctrl.Top = top;
+        }
+
+        static void SetLeft(Control? ctrl, int left)
+        {
+            if (ctrl is not null && ctrl.Left != left) ctrl.Left = left;
+        }
+
         void AlignHero()
         {
             if (pnlHeroBanner is null) return;
             int h = pnlHeroBanner.ClientSize.Height - 4;
             if (pnlHeroMascot is not null)
             {
-                pnlHeroMascot.Top = Math.Max(4, (h - pnlHeroMascot.Height) / 2);
+                SetTop(pnlHeroMascot, Math.Max(4, (h - pnlHeroMascot.Height) / 2));
             }
             if (lblHeroTitle is not null)
             {
-                lblHeroTitle.Top = Math.Max(4, (h - lblHeroTitle.Height) / 2);
+                SetTop(lblHeroTitle, Math.Max(4, (h - lblHeroTitle.Height) / 2));
                 if (lblHeroSubtitle is not null)
                 {
-                    lblHeroSubtitle.Left = lblHeroTitle.Right + 14;
-                    lblHeroSubtitle.Top = Math.Max(4, (h - lblHeroSubtitle.Height) / 2);
+                    SetLeft(lblHeroSubtitle, lblHeroTitle.Right + 14);
+                    SetTop(lblHeroSubtitle, Math.Max(4, (h - lblHeroSubtitle.Height) / 2));
                 }
             }
             if (lblProtocolBadge is not null)
             {
-                lblProtocolBadge.Left = pnlHeroBanner.ClientSize.Width - lblProtocolBadge.Width - 18;
-                lblProtocolBadge.Top = Math.Max(4, (h - lblProtocolBadge.Height) / 2);
+                SetLeft(lblProtocolBadge, pnlHeroBanner.ClientSize.Width - lblProtocolBadge.Width - 18);
+                SetTop(lblProtocolBadge, Math.Max(4, (h - lblProtocolBadge.Height) / 2));
                 if (lblUnreadBadge is not null)
                 {
-                    lblUnreadBadge.Left = lblProtocolBadge.Left - lblUnreadBadge.Width - 10;
-                    lblUnreadBadge.Top = Math.Max(4, (h - lblUnreadBadge.Height) / 2);
+                    SetLeft(lblUnreadBadge, lblProtocolBadge.Left - lblUnreadBadge.Width - 10);
+                    SetTop(lblUnreadBadge, Math.Max(4, (h - lblUnreadBadge.Height) / 2));
                 }
             }
         }
@@ -230,19 +240,19 @@ internal static class MainFormUi
         {
             if (pnlToolbarCard is null) return;
             int bodyH = pnlToolbarCard.ClientSize.Height - 4;
-            if (btnCompose is not null) btnCompose.Top = Math.Max(4, (bodyH - btnCompose.Height) / 2);
-            if (btnRefresh is not null) btnRefresh.Top = Math.Max(4, (bodyH - btnRefresh.Height) / 2);
-            if (chkOnlyUnread is not null) chkOnlyUnread.Top = Math.Max(4, (bodyH - chkOnlyUnread.Height) / 2);
+            if (btnCompose is not null) SetTop(btnCompose, Math.Max(4, (bodyH - btnCompose.Height) / 2));
+            if (btnRefresh is not null) SetTop(btnRefresh, Math.Max(4, (bodyH - btnRefresh.Height) / 2));
+            if (chkOnlyUnread is not null) SetTop(chkOnlyUnread, Math.Max(4, (bodyH - chkOnlyUnread.Height) / 2));
             if (pnlMailLimitGroup is not null)
             {
-                pnlMailLimitGroup.Top = Math.Max(4, (bodyH - pnlMailLimitGroup.Height) / 2);
+                SetTop(pnlMailLimitGroup, Math.Max(4, (bodyH - pnlMailLimitGroup.Height) / 2));
                 if (nudMailLimit is not null)
                 {
-                    nudMailLimit.Top = Math.Max(0, (pnlMailLimitGroup.ClientSize.Height - nudMailLimit.Height) / 2);
+                    SetTop(nudMailLimit, Math.Max(0, (pnlMailLimitGroup.ClientSize.Height - nudMailLimit.Height) / 2));
                     if (lblMailLimit is not null)
                     {
-                        lblMailLimit.Top = Math.Max(0, (pnlMailLimitGroup.ClientSize.Height - lblMailLimit.Height) / 2);
-                        lblMailLimit.Left = Math.Max(0, nudMailLimit.Left - lblMailLimit.Width - 8);
+                        SetTop(lblMailLimit, Math.Max(0, (pnlMailLimitGroup.ClientSize.Height - lblMailLimit.Height) / 2));
+                        SetLeft(lblMailLimit, Math.Max(0, nudMailLimit.Left - lblMailLimit.Width - 8));
                     }
                 }
             }
@@ -252,18 +262,26 @@ internal static class MainFormUi
         {
             if (pnlStatusBar is null) return;
             int h = pnlStatusBar.ClientSize.Height;
-            if (pnlStatusDot is not null) pnlStatusDot.Top = Math.Max(0, (h - pnlStatusDot.Height) / 2);
-            if (lblStatus is not null) lblStatus.Top = Math.Max(0, (h - lblStatus.Height) / 2);
-            if (pnlProgressBar is not null) pnlProgressBar.Top = Math.Max(0, (h - pnlProgressBar.Height) / 2);
+            if (pnlStatusDot is not null) SetTop(pnlStatusDot, Math.Max(0, (h - pnlStatusDot.Height) / 2));
+            if (lblStatus is not null) SetTop(lblStatus, Math.Max(0, (h - lblStatus.Height) / 2));
+            if (pnlProgressBar is not null) SetTop(pnlProgressBar, Math.Max(0, (h - pnlProgressBar.Height) / 2));
         }
 
         if (pnlHeroBanner is not null)
         {
-            pnlHeroBanner.Layout += (_, _) => AlignHero();
+            pnlHeroBanner.HandleCreated += (_, _) => AlignHero();
             pnlHeroBanner.Resize += (_, _) => { AlignHero(); pnlHeroBanner.Invalidate(); };
         }
-        if (pnlToolbarCard is not null) pnlToolbarCard.Layout += (_, _) => AlignToolbar();
-        if (pnlStatusBar is not null) pnlStatusBar.Layout += (_, _) => AlignStatusBar();
+        if (pnlToolbarCard is not null)
+        {
+            pnlToolbarCard.HandleCreated += (_, _) => AlignToolbar();
+            pnlToolbarCard.Resize += (_, _) => AlignToolbar();
+        }
+        if (pnlStatusBar is not null)
+        {
+            pnlStatusBar.HandleCreated += (_, _) => AlignStatusBar();
+            pnlStatusBar.Resize += (_, _) => AlignStatusBar();
+        }
 
         AlignHero();
         AlignToolbar();

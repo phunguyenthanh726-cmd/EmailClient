@@ -20,7 +20,7 @@ public partial class MainForm : Form
             AntdUI.Message.error(this, "Mày chưa đăng nhập á thằng ml");
             return;
         }
-        ComposeMailForm composeMailForm = new ComposeMailForm(mailConfig);
+        using ComposeMailForm composeMailForm = new ComposeMailForm(mailConfig);
         composeMailForm.ShowDialog();
     }
 
@@ -68,7 +68,9 @@ public partial class MainForm : Form
         if(mailConfig is  null)
         {
             AntdUI.Message.error(this, "Không thể đăng xuất");
+            return;
         }
+        mailConfig.AppPassword = string.Empty;
         mailConfig = null;
         txtAppPassword.Clear();
         lvEmails.Items.Clear();
