@@ -41,6 +41,17 @@ namespace EmailClient.Validators
                 {
                     return new ServiceResult(false, "Tệp đính kèo đéo tồn tại");
                 }
+            }   
+            if(draft.InlineImagePath is not null)
+            {
+                if (!draft.IsHtml)
+                {
+                    return new ServiceResult(false, "Bật html lên đcmm");
+                }
+                if(!File.Exists(draft.InlineImagePath))
+                {
+                    return new ServiceResult(false, "Đéo có ảnh này");
+                }
             }
             return new ServiceResult(true, string.Empty);
         }

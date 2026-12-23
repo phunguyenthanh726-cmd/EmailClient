@@ -11,6 +11,8 @@ public partial class ComposeMailForm : Form
     private readonly MailConfig mailConfig;
     private readonly MailService mailService = new MailService();
     private readonly MailMessageFactory mailMessageFactory = new MailMessageFactory();
+    private string? inlineImagePath;
+    private Button? inlineImageChip;
     private readonly List<string> attachmentPaths =
         new List<string>();
     public ComposeMailForm(MailConfig mailConfig_)
@@ -29,6 +31,7 @@ public partial class ComposeMailForm : Form
             Content = txtBody.Text,
             IsHtml = chkIsHtml.Checked,
             AttachmentsPaths = new List<string>(attachmentPaths),
+            InlineImagePath = inlineImagePath
         };
         ServiceResult recResult = ComposeValidation.ValidateDraft(draft);
         if (!recResult.IsSuccess)
@@ -39,8 +42,8 @@ public partial class ComposeMailForm : Form
 
         try
         {
-            btnSend.Enabled = false
-            MimeMessage message = await Task.Run( ()  => mailMessageFactory.Create(mailConfig, draft));
+            btnSend.Enabled = false;
+            MimeMessage message = await Task.Run(() => mailMessageFactory.Create(mailConfig, draft));
             await mailService.SendEmailAsync(message, mailConfig.Email, mailConfig.AppPassword);
             AntdUI.Message.success(this, "Ngon rồi mày");
         }
@@ -67,7 +70,7 @@ public partial class ComposeMailForm : Form
     {
         if (ofdAttachments.ShowDialog(this) != DialogResult.OK)
             return;
-        foreach(string filePath in ofdAttachments.FileNames)
+        foreach (string filePath in ofdAttachments.FileNames)
         {
             if (attachmentPaths.Contains(filePath))
                 continue;
@@ -78,7 +81,7 @@ public partial class ComposeMailForm : Form
     private void AddAttachmentChip(string filePath)
     {
         Button chip = new Button();
-        chip.Text= Path.GetFileName(filePath);
+        chip.Text = Path.GetFileName(filePath);
         chip.Click += (_, _) =>
         {
             attachmentPaths.Remove(filePath);
@@ -86,5 +89,29 @@ public partial class ComposeMailForm : Form
             chip.Dispose();
         };
         flpSelectedFiles.Controls.Add(chip);
+    }
+
+    private void btnInsertInlineImage_Click(object sender, EventArgs e)
+    {
+        if (ofdInlineImage.ShowDialog(this) != DialogResult.OK)
+            return;
+        RemoveInlineImage();
+        inlineImagePath = ofdInlineImage.FileName;
+        Button chip = new Button();
+        chip.Text = "cid:" + Path.GetFileName(inlineImagePath) + "x";
+        chip.Click += (_, _) => RemoveInlineImage();
+        inlineImageChip = chip;
+        flpSelectedFiles.Controls.Add(chip);
+    }
+    private void RemoveInlineImage()
+    {
+        inlineImagePath = null;
+
+        if (inlineImageChip is null)
+            return;
+
+        flpSelectedFiles.Controls.Remove(inlineImageChip);
+        inlineImageChip.Dispose();
+        inlineImageChip = null;
     }
 }

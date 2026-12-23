@@ -1,5 +1,6 @@
 ﻿using MimeKit;
 using EmailClient.Entities;
+using MimeKit.Utils;
 namespace EmailClient.Services
 {
 
@@ -31,6 +32,12 @@ namespace EmailClient.Services
             foreach (string path in draft.AttachmentsPaths)
             {
                 body.Attachments.Add(path);
+            }
+            if(draft.IsHtml && draft.InlineImagePath is string inlinePath)
+            {
+                MimeEntity image = body.LinkedResources.Add(inlinePath);
+                image.ContentId = MimeUtils.GenerateMessageId();
+                body.HtmlBody+=$"<p><img src=\"cid:{image.ContentId}\"></p>";
             }
             message.Body = body.ToMessageBody();
             return message;

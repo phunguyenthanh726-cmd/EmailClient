@@ -47,6 +47,7 @@ partial class ComposeMailForm
         pnlSubjectBox = new Panel();
         txtSubject = new TextBox();
         ofdAttachments = new OpenFileDialog();
+        ofdInlineImage = new OpenFileDialog();
         pnlHeroBanner.SuspendLayout();
         pnlFooter.SuspendLayout();
         pnlMainContainer.SuspendLayout();
@@ -314,6 +315,7 @@ partial class ComposeMailForm
         btnInsertInlineImage.TabIndex = 2;
         btnInsertInlineImage.Text = "+ Chèn ảnh nội tuyến (cid:)";
         btnInsertInlineImage.UseVisualStyleBackColor = false;
+        btnInsertInlineImage.Click += btnInsertInlineImage_Click;
         // 
         // btnAttachFiles
         // 
@@ -462,6 +464,10 @@ partial class ComposeMailForm
         ofdAttachments.Multiselect = true;
         ofdAttachments.Title = "Chọn tệp đính kèm";
         // 
+        // ofdInlineImage
+        // 
+        ofdInlineImage.Filter = "\tImages|*.png;*.jpg;*.jpeg;*.gif";
+        // 
         // ComposeMailForm
         // 
         AutoScaleDimensions = new SizeF(120F, 120F);
@@ -541,4 +547,5 @@ partial class ComposeMailForm
     private TextBox txtBody = null!;
     private Label lblBodyPlaceholder = null!;
     private OpenFileDialog ofdAttachments;
+    private OpenFileDialog ofdInlineImage;
 }
