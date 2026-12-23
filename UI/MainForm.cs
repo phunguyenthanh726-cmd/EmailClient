@@ -1,10 +1,11 @@
 using EmailClient.Entities;
-using EmailClient.Validators;
+using EmailClient.Services;
 namespace EmailClient;
 
 public partial class MainForm : Form
 {
     private readonly MailConfig mailConfig = new MailConfig();
+    private readonly AuthService authService = new AuthService();
     public MainForm()
     {
         InitializeComponent();
@@ -17,22 +18,34 @@ public partial class MainForm : Form
         composeMailForm.ShowDialog();
     }
 
-    private void btnSignIn_Click(object sender, EventArgs e)
+    private async void btnSignIn_Click(object sender, EventArgs e)
     {
         string email = txtEmail.Text.Trim();
         string password =txtAppPassword .Text.Trim();
-        ValidationResult result = LoginValidation.ValidationLogin(email, password);
-        if(result.IsValid)
+        btnSignIn.Enabled = false;
+        try
         {
+            ServiceResult authResult = 
+                await authService.SignInAsync(email, password);
+            if (!authResult.IsSuccess)
+            {
+                AntdUI.Message.error(this, authResult.ErrorMessage);
+                return;
+            }
             mailConfig.Email = email;
-            mailConfig.AppPassword = password;
-            AntdUI.Message.success(this,"Đăng nhập thành công");
+            mailConfig.AppPassword= password;
+            AntdUI.Message.success(this, "Đăng nhập thành công rồi nè ní");
         }
-        else
+        catch(Exception ex)
         {
-            AntdUI.Message.error(this, result.ErrorMessage);
-            return;
+            System.Diagnostics.Debug.WriteLine(ex.Message);
+            AntdUI.Message.error(this, "Chết mẹ , lỗi gì rồi ní\nThử lại đi ní");
+        }
+        finally
+        {
+            btnSignIn.Enabled = true;
         }
 
+            
     }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using EmailClient.Entities;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -17,17 +18,17 @@ namespace EmailClient.Validators
         {
             return string.IsNullOrWhiteSpace(appPassword);
         }
-        public static ValidationResult ValidationLogin(string email, string appPassword)
+        public static ServiceResult ValidationLogin(string email, string appPassword)
         {
             if (IsEmailEmpty(email))
             {
-                return new ValidationResult(false, "Email không được để trống");
+                return new ServiceResult(false, "Email không được để trống");
             }
             if (IsPasswordEmpty(appPassword))
             {
-                return new ValidationResult(false, "Mật khẩu ứng dụng không được để trống");
+                return new ServiceResult(false, "Mật khẩu ứng dụng không được để trống");
             }
-            return new ValidationResult(true, string.Empty);
+            return new ServiceResult(true, string.Empty);
         }
     }
 }

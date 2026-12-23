@@ -13,6 +13,8 @@ namespace EmailClient.Services
     /// </summary>
     internal class MailService
     {
+
+
         public MimeMessage CreatePlainTextMessage(
             string fromEmail,
             string toEmail,
@@ -30,6 +32,8 @@ namespace EmailClient.Services
             message.Body =body;
             return message;
         }
+
+
         public async Task SendEmailAsync(
             MimeMessage message,
             string email,
@@ -45,6 +49,26 @@ namespace EmailClient.Services
                 await smtp.AuthenticateAsync(email, appPassword);
                 SendRequest request = new SendRequest(message);
                 await smtp.SendAsync(request);
+            }
+            finally
+            {
+                if (smtp.IsConnected)
+                {
+                    await smtp.DisconnectAsync(true);
+                }
+            }
+        }
+
+
+        public async Task AuthenticateSmtpAsync(
+            string email,
+            string appPassword)
+        {
+            using SmtpClient smtp = new SmtpClient();
+            try
+            {
+                await smtp.ConnectAsync("smtp.gmail.com", 587,SecureSocketOptions.StartTls);
+                await smtp.AuthenticateAsync(email, appPassword);
             }
             finally
             {

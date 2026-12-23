@@ -2,18 +2,18 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace EmailClient.Validators
+namespace EmailClient.Entities
 {
     /// <summary>
     /// Chứa kết quả và thông báo của kiểm tra dữ liệu 
     /// </summary>
-    public class ValidationResult
+    public class ServiceResult
     {
-        public bool IsValid { get;  }
+        public bool IsSuccess { get;  }
         public string ErrorMessage { get;} = string.Empty;
-        public ValidationResult(bool isValid, string errorMessage)
+        public ServiceResult(bool isValid, string errorMessage)
         {
-            IsValid = isValid;
+            IsSuccess = isValid;
             ErrorMessage = errorMessage;
         }
 
