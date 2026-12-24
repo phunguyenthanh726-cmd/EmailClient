@@ -6,18 +6,54 @@ namespace EmailClient;
 
 public partial class ComposeMailForm : Form
 {
+    private const string DefaultStatusText = "Hỗ trợ tiếng Việt có dấu (UTF-8 / RFC 2047)";
+
     private readonly MailCredentials _credentials;
     private readonly EmailService _emailService;
+    private readonly MailReplyContext? _replyContext;
     private readonly List<string> _attachmentPaths = [];
     private string? _inlineImagePath;
     private Button? _inlineImageChip;
+    private bool _isSending;
 
-    public ComposeMailForm(MailCredentials credentials, EmailService emailService)
+    public ComposeMailForm(
+        MailCredentials credentials,
+        EmailService emailService,
+        MailReplyContext? replyContext = null)
     {
         _credentials = credentials;
         _emailService = emailService;
+        _replyContext = replyContext;
+
         InitializeComponent();
         ApplyTheme();
+        ApplyReplyContext();
+    }
+
+    private void ApplyReplyContext()
+    {
+        if (_replyContext is null)
+        {
+            return;
+        }
+
+        Text = "Trả lời thư";
+        lblHeroTitle.Text = "TRẢ LỜI THƯ";
+        txtTo.Text = _replyContext.Recipient;
+        txtSubject.Text = _replyContext.Subject;
+        Shown += (_, _) => txtBody.Focus();
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (_isSending && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            AntdUI.Message.warn(this, "Đang gửi thư, vui lòng chờ hoàn tất.");
+            return;
+        }
+
+        base.OnFormClosing(e);
     }
 
     private MailDraft CreateDraft() => new()
@@ -27,25 +63,59 @@ public partial class ComposeMailForm : Form
         Body = txtBody.Text,
         IsHtml = chkIsHtml.Checked,
         AttachmentPaths = _attachmentPaths.ToArray(),
-        InlineImagePath = _inlineImagePath
+        InlineImagePath = _inlineImagePath,
+        InReplyTo = _replyContext?.InReplyTo,
+        References = _replyContext?.References ?? []
     };
 
     private async void btnSend_Click(object? sender, EventArgs e)
     {
+        if (_isSending)
+        {
+            return;
+        }
+
         var draft = CreateDraft();
-        btnSend.Enabled = false;
+        SetSendingState(true);
         try
         {
-            await MailOperation.RunAsync(this,
-                token => _emailService.SendAsync(_credentials, draft, token), "Đã gửi thư.");
+            bool sent = await MailOperation.RunAsync(
+                this,
+                token => _emailService.SendAsync(_credentials, draft, token),
+                successMessage: "Đã gửi thư thành công.",
+                successOwner: Owner);
+
+            if (sent && !IsDisposed)
+            {
+                _isSending = false;
+                DialogResult = DialogResult.OK;
+                Close();
+            }
         }
         finally
         {
             if (!IsDisposed)
             {
-                btnSend.Enabled = true;
+                SetSendingState(false);
             }
         }
+    }
+
+    private void SetSendingState(bool isSending)
+    {
+        _isSending = isSending;
+        bool editable = !isSending;
+
+        txtTo.Enabled = editable;
+        txtSubject.Enabled = editable;
+        txtBody.Enabled = editable;
+        chkIsHtml.Enabled = editable;
+        btnAttachFiles.Enabled = editable;
+        btnInsertInlineImage.Enabled = editable;
+        flpSelectedFiles.Enabled = editable;
+        btnSend.Enabled = editable;
+        btnCancel.Enabled = editable;
+        lblComposeStatus.Text = isSending ? "Đang gửi thư qua SMTP…" : DefaultStatusText;
     }
 
     private void btnAttachFiles_Click(object? sender, EventArgs e)
@@ -77,6 +147,7 @@ public partial class ComposeMailForm : Form
         _inlineImageChip?.Dispose();
         _inlineImagePath = ofdInlineImage.FileName;
         _inlineImageChip = AddFileChip(_inlineImagePath, isInline: true);
+        chkIsHtml.Checked = true;
     }
 
     private Button AddFileChip(string path, bool isInline)
@@ -91,6 +162,11 @@ public partial class ComposeMailForm : Form
         CartoonTheme.StyleStickerChip(chip, this, isInline);
         chip.Click += (_, _) =>
         {
+            if (_isSending)
+            {
+                return;
+            }
+
             if (isInline)
             {
                 _inlineImagePath = null;

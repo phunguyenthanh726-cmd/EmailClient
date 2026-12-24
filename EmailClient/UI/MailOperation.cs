@@ -7,7 +7,31 @@ namespace EmailClient.UI;
 internal static class MailOperation
 {
     public static async Task<bool> RunAsync(
-        Form owner, Func<CancellationToken, Task<MailResult>> operation, string successMessage)
+        Form owner,
+        Func<CancellationToken, Task<MailResult>> operation,
+        string? successMessage = null,
+        Form? successOwner = null)
+    {
+        var (succeeded, _) = await RunAsync(
+            owner,
+            async token =>
+            {
+                var result = await operation(token);
+                return result.IsSuccess
+                    ? MailResult<bool>.Success(true)
+                    : MailResult<bool>.Failure(result.ErrorMessage);
+            },
+            successMessage,
+            successOwner);
+
+        return succeeded;
+    }
+
+    public static async Task<(bool Succeeded, T? Value)> RunAsync<T>(
+        Form owner,
+        Func<CancellationToken, Task<MailResult<T>>> operation,
+        string? successMessage = null,
+        Form? successOwner = null)
     {
         using var cancellation = new CancellationTokenSource();
         void CancelOnClose(object? sender, FormClosedEventArgs e) => cancellation.Cancel();
@@ -18,21 +42,30 @@ internal static class MailOperation
             var result = await operation(cancellation.Token);
             if (cancellation.IsCancellationRequested || owner.IsDisposed)
             {
-                return false;
+                return (false, default);
             }
 
             if (!result.IsSuccess)
             {
                 AntdUI.Message.error(owner, result.ErrorMessage);
-                return false;
+                return (false, default);
             }
 
-            AntdUI.Message.success(owner, successMessage);
-            return true;
+            Form target = successOwner is { IsDisposed: false } ? successOwner : owner;
+            if (result.HasWarning)
+            {
+                AntdUI.Message.warn(target, result.WarningMessage!);
+            }
+            else if (!string.IsNullOrWhiteSpace(successMessage))
+            {
+                AntdUI.Message.success(target, successMessage);
+            }
+
+            return (true, result.Value);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            return false;
+            return (false, default);
         }
         catch (Exception ex)
         {
@@ -43,7 +76,7 @@ internal static class MailOperation
                 AntdUI.Message.error(owner, "Đã xảy ra lỗi ngoài dự kiến. Vui lòng kiểm tra lại.");
             }
 
-            return false;
+            return (false, default);
         }
         finally
         {

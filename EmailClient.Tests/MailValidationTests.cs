@@ -9,6 +9,8 @@ public class MailValidationTests
     [InlineData("", "demo")]
     [InlineData("  ", "demo")]
     [InlineData("name", "demo")]
+    [InlineData("user@", "demo")]
+    [InlineData("@example.org", "demo")]
     [InlineData("a@example.org, b@example.org", "demo")]
     [InlineData("Tên <user@example.org>", "demo")]
     [InlineData("user@example.org", "  ")]
@@ -80,5 +82,26 @@ public class MailValidationTests
 
         Assert.False(result.IsSuccess);
         Assert.Contains(error, result.ErrorMessage);
+    }
+
+    [Fact]
+    public void WhitespaceInlineImagePathIsIgnoredAndBlankAttachmentPathIsRejected()
+    {
+        var validDraft = new MailDraft
+        {
+            Recipient = "user@example.org",
+            InlineImagePath = "   ",
+            IsHtml = false
+        };
+        var invalidAttachmentDraft = new MailDraft
+        {
+            Recipient = "user@example.org",
+            AttachmentPaths = ["   "]
+        };
+
+        Assert.True(MailDraftValidator.Validate(validDraft).IsSuccess);
+        var attachmentResult = MailDraftValidator.Validate(invalidAttachmentDraft);
+        Assert.False(attachmentResult.IsSuccess);
+        Assert.Contains("không hợp lệ", attachmentResult.ErrorMessage);
     }
 }

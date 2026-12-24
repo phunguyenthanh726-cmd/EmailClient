@@ -9,4 +9,6 @@ public sealed class MailDraft
     public bool IsHtml { get; init; }
     public IReadOnlyList<string> AttachmentPaths { get; init; } = [];
     public string? InlineImagePath { get; init; }
+    public string? InReplyTo { get; init; }
+    public IReadOnlyList<string> References { get; init; } = [];
 }

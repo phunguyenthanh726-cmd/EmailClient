@@ -7,6 +7,8 @@ internal static class CredentialsValidator
 {
     public static MailResult Validate(MailCredentials credentials)
     {
+        ArgumentNullException.ThrowIfNull(credentials);
+
         if (string.IsNullOrWhiteSpace(credentials.Email))
         {
             return MailResult.Failure("Vui lòng nhập địa chỉ email.");
@@ -14,7 +16,8 @@ internal static class CredentialsValidator
 
         // Gmail cần tên đăng nhập là địa chỉ thuần, không bao gồm tên hiển thị.
         if (!MailboxAddress.TryParse(credentials.Email, out var mailbox)
-            || !mailbox.Address.Contains('@') || mailbox.Address != credentials.Email)
+            || !MailDraftValidator.HasValidEmailStructure(mailbox.Address)
+            || mailbox.Address != credentials.Email)
         {
             return MailResult.Failure("Địa chỉ email đăng nhập không hợp lệ.");
         }

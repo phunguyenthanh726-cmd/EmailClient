@@ -267,6 +267,7 @@ partial class MainForm
         lvEmails.TabIndex = 0;
         lvEmails.UseCompatibleStateImageBehavior = false;
         lvEmails.View = View.Details;
+        lvEmails.ItemActivate += lvEmails_ItemActivate;
         // 
         // colStt
         // 
@@ -314,7 +315,7 @@ partial class MainForm
         lblListHint.Name = "lblListHint";
         lblListHint.Size = new Size(1056, 36);
         lblListHint.TabIndex = 0;
-        lblListHint.Text = "Chức năng tải và đọc thư chưa được triển khai.";
+        lblListHint.Text = "Đăng nhập để tải danh sách thư từ Gmail.";
         lblListHint.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // pnlSpacer2
@@ -390,6 +391,7 @@ partial class MainForm
         chkOnlyUnread.TabIndex = 2;
         chkOnlyUnread.Text = "Chỉ hiện thư chưa đọc (IMAP)";
         chkOnlyUnread.UseVisualStyleBackColor = false;
+        chkOnlyUnread.CheckedChanged += chkOnlyUnread_CheckedChanged;
         // 
         // btnRefresh
         // 
@@ -405,6 +407,7 @@ partial class MainForm
         btnRefresh.TabIndex = 1;
         btnRefresh.Text = "↻ Làm mới";
         btnRefresh.UseVisualStyleBackColor = false;
+        btnRefresh.Click += btnRefresh_Click;
         // 
         // btnCompose
         // 
@@ -516,6 +519,7 @@ partial class MainForm
         radImap.TabStop = true;
         radImap.Text = "IMAP";
         radImap.UseVisualStyleBackColor = true;
+        radImap.CheckedChanged += ProtocolRadio_CheckedChanged;
         // 
         // radPop3
         // 
@@ -530,6 +534,7 @@ partial class MainForm
         radPop3.TabIndex = 1;
         radPop3.Text = "POP3";
         radPop3.UseVisualStyleBackColor = true;
+        radPop3.CheckedChanged += ProtocolRadio_CheckedChanged;
         // 
         // lblReceiveHost
         // 

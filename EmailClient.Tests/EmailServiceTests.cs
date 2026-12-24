@@ -199,4 +199,30 @@ public class EmailServiceTests
         await _smtp.Received(1).SendAsync(Arg.Any<ISendRequest>());
         _smtp.Received(1).Dispose();
     }
+
+    [Fact]
+    public void CreateReplyContextDelegatesToRfc5322Factory()
+    {
+        var detail = new MailDetail
+        {
+            Reference = MailMessageReference.ForImap(5, 100),
+            From = "Giảng Viên <gv@uit.edu.vn>",
+            Subject = "Bài tập Chương 5",
+            MessageId = "<msg-5@uit.edu.vn>",
+            References = ["msg-1@uit.edu.vn"]
+        };
+
+        var reply = _service.CreateReplyContext(detail);
+
+        Assert.Equal("Giảng Viên <gv@uit.edu.vn>", reply.Recipient);
+        Assert.Equal("Re: Bài tập Chương 5", reply.Subject);
+        Assert.Equal("msg-5@uit.edu.vn", reply.InReplyTo);
+        Assert.Equal(["msg-1@uit.edu.vn", "msg-5@uit.edu.vn"], reply.References);
+    }
+
+    [Fact]
+    public void CreateReplyContextThrowsWhenDetailIsNull()
+    {
+        Assert.Throws<ArgumentNullException>(() => _service.CreateReplyContext(null!));
+    }
 }

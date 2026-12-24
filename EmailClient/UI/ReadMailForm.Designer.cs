@@ -228,6 +228,7 @@ partial class ReadMailForm
         btnReply.TabIndex = 0;
         btnReply.Text = "↩ Trả lời (Reply)";
         btnReply.UseVisualStyleBackColor = false;
+        btnReply.Click += btnReply_Click;
         // 
         // pnlSpacerAfterHeader
         // 
@@ -306,6 +307,8 @@ partial class ReadMailForm
         wbHtmlBody.ScriptErrorsSuppressed = true;
         wbHtmlBody.Size = new Size(852, 318);
         wbHtmlBody.TabIndex = 0;
+        wbHtmlBody.Navigating += wbHtmlBody_Navigating;
+        wbHtmlBody.NewWindow += wbHtmlBody_NewWindow;
         // 
         // rtbTextBody
         // 

@@ -469,7 +469,8 @@ partial class ComposeMailForm
         // 
         // ofdInlineImage
         // 
-        ofdInlineImage.Filter = "Hình ảnh|*.png;*.jpg;*.jpeg;*.gif";
+        ofdInlineImage.Filter = "Hình ảnh|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp";
+        ofdInlineImage.Title = "Chọn ảnh nội tuyến (cid:)";
         // 
         // ComposeMailForm
         // 
