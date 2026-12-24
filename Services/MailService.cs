@@ -1,11 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using EmailClient.Entities;
 using MimeKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MailKit;
 using System.Diagnostics;
+using MailKit.Net.Imap;
+using MailKit.Search;
+
 
 namespace EmailClient.Services
 {
@@ -55,7 +56,7 @@ namespace EmailClient.Services
                 await DisconnectSafelyAsync(smtp);
             }
         }
-        private async Task DisconnectSafelyAsync(SmtpClient smtp)
+        private async Task DisconnectSafelyAsync(IMailService smtp)
         {
             if (!smtp.IsConnected)
             {
@@ -70,5 +71,27 @@ namespace EmailClient.Services
                 Debug.WriteLine(ex.GetType().Name);
             }
         }
+        public async Task<ImapClient> AuthenticateImapAsync(string email,string password)
+        {
+            ImapClient imap = new ImapClient();
+            try
+            {
+                await ConnectAuthImapAsync(imap,email,password);
+            }
+            finally
+            {
+                await DisconnectSafelyAsync(imap);
+            }
+            return imap;
+        }
+        private async Task ConnectAuthImapAsync(
+            ImapClient imap,
+            string email,
+            string appPassword)
+        {
+            await imap.ConnectAsync("imap.gmail.com", 993,SecureSocketOptions.SslOnConnect);
+            await imap.AuthenticateAsync(email, appPassword);
+        }
+     
     }
 }

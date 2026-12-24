@@ -26,6 +26,7 @@ namespace EmailClient.Services
             try 
             {
                 await mailService.AuthenticateSmtpAsync(email, appPassword);
+                await mailService.AuthenticateImapAsync(email, appPassword);
             }
             catch (AuthenticationException)
             {

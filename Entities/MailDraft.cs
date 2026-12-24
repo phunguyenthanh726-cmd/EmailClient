@@ -15,6 +15,6 @@ namespace EmailClient.Entities
         public bool IsHtml { get; set; }
         public List<string> AttachmentsPaths { get; set; } =
             new List<string>();
-        public string InlineImagePath { get; set; } = null;
+        public string? InlineImagePath { get; set; } = null;
     }
 }
