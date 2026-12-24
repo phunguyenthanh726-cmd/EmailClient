@@ -15,6 +15,7 @@ partial class ComposeMailForm
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
         pnlHeroBanner = new Panel();
         lblModeBadge = new Label();
         lblHeroTitle = new Label();
@@ -48,6 +49,8 @@ partial class ComposeMailForm
         txtSubject = new TextBox();
         ofdAttachments = new OpenFileDialog();
         ofdInlineImage = new OpenFileDialog();
+        components.Add(ofdAttachments);
+        components.Add(ofdInlineImage);
         pnlHeroBanner.SuspendLayout();
         pnlFooter.SuspendLayout();
         pnlMainContainer.SuspendLayout();
@@ -460,13 +463,13 @@ partial class ComposeMailForm
         // 
         // ofdAttachments
         // 
-        ofdAttachments.Filter = "All files (*.*)|*.*";
+        ofdAttachments.Filter = "Tất cả tệp (*.*)|*.*";
         ofdAttachments.Multiselect = true;
         ofdAttachments.Title = "Chọn tệp đính kèm";
         // 
         // ofdInlineImage
         // 
-        ofdInlineImage.Filter = "\tImages|*.png;*.jpg;*.jpeg;*.gif";
+        ofdInlineImage.Filter = "Hình ảnh|*.png;*.jpg;*.jpeg;*.gif";
         // 
         // ComposeMailForm
         // 
@@ -546,6 +549,6 @@ partial class ComposeMailForm
     private Panel pnlEditorHost = null!;
     private TextBox txtBody = null!;
     private Label lblBodyPlaceholder = null!;
-    private OpenFileDialog ofdAttachments;
-    private OpenFileDialog ofdInlineImage;
+    private OpenFileDialog ofdAttachments = null!;
+    private OpenFileDialog ofdInlineImage = null!;
 }

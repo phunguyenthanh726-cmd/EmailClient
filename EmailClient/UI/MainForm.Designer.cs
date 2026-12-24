@@ -314,7 +314,7 @@ partial class MainForm
         lblListHint.Name = "lblListHint";
         lblListHint.Size = new Size(1056, 36);
         lblListHint.TabIndex = 0;
-        lblListHint.Text = "Nhấp đúp vào một dòng bất kỳ để mở cửa sổ đọc chi tiết thư";
+        lblListHint.Text = "Chức năng tải và đọc thư chưa được triển khai.";
         lblListHint.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // pnlSpacer2
@@ -775,6 +775,7 @@ partial class MainForm
         btnTogglePassword.TabIndex = 1;
         btnTogglePassword.TabStop = false;
         btnTogglePassword.Text = "Hiện";
+        btnTogglePassword.Click += btnTogglePassword_Click;
         btnTogglePassword.UseVisualStyleBackColor = false;
         // 
         // btnSignIn
@@ -834,7 +835,7 @@ partial class MainForm
         lblConnHelper.Name = "lblConnHelper";
         lblConnHelper.Size = new Size(199, 20);
         lblConnHelper.TabIndex = 1;
-        lblConnHelper.Text = "Hỗ trợ IMAP · POP3 · SMTP";
+        lblConnHelper.Text = "Gmail · IMAP · SMTP";
         // 
         // lblConnTitle
         // 

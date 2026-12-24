@@ -1,3 +1,5 @@
 <Solution>
-  <Project Path="EmailClient.csproj" />
+  <Project Path="EmailClient/EmailClient.csproj" />
+  <Project Path="EmailClient.Core/EmailClient.Core.csproj" />
+  <Project Path="EmailClient.Tests/EmailClient.Tests.csproj" />
 </Solution>
