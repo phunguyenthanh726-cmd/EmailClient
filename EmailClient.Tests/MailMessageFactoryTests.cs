@@ -5,8 +5,15 @@ using MimeKit;
 
 namespace EmailClient.Tests;
 
+/// <summary>
+/// Kiểm thử việc đóng gói <see cref="MimeMessage"/> (tiếng Việt UTF-8/RFC 2047, tệp đính kèm, ảnh <c>cid:</c>)
+/// và tạo ngữ cảnh trả lời chuẩn RFC 5322 bằng cách ghi ra luồng nhớ rồi đọc ngược lại bằng MimeKit thật.
+/// </summary>
 public class MailMessageFactoryTests
 {
+    /// <summary>
+    /// Đảm bảo thư văn bản thuần cùng tên hiển thị và tiêu đề tiếng Việt giữ nguyên vẹn sau khi mã hóa/giải mã MIME.
+    /// </summary>
     [Fact]
     public async Task PlainTextAndVietnameseHeadersSurviveSerialization()
     {
@@ -30,6 +37,10 @@ public class MailMessageFactoryTests
         Assert.Null(parsed.HtmlBody);
     }
 
+    /// <summary>
+    /// Đảm bảo tệp đính kèm thông thường nằm riêng trong <c>Attachments</c>,
+    /// còn ảnh nội tuyến nằm trong <c>LinkedResources</c> có <c>ContentId</c> và không bị lẫn thành tệp đính kèm.
+    /// </summary>
     [Fact]
     public async Task HtmlKeepsAttachmentsSeparateFromInlineImage()
     {
@@ -73,6 +84,10 @@ public class MailMessageFactoryTests
         }
     }
 
+    /// <summary>
+    /// Xác nhận các header <c>In-Reply-To</c> và <c>References</c> giữ nguyên đúng giá trị sau round-trip MIME
+    /// để Gmail gom đúng chuỗi hội thoại theo RFC 5322.
+    /// </summary>
     [Fact]
     public async Task ReplyHeadersSurviveSerializationForRfc5322Threading()
     {
@@ -92,6 +107,10 @@ public class MailMessageFactoryTests
         Assert.Equal(["msg-1@example.org", "msg-2@example.org"], parsed.References.ToArray());
     }
 
+    /// <summary>
+    /// Kiểm tra khi nội dung HTML là một tài liệu đầy đủ (<c>&lt;html&gt;&lt;body&gt;...&lt;/body&gt;&lt;/html&gt;</c>),
+    /// thẻ ảnh <c>cid:</c> được chèn vào bên trong <c>&lt;body&gt;</c> và vẫn hiển thị sau bước làm sạch HTML.
+    /// </summary>
     [Fact]
     public async Task FullHtmlDocumentKeepsInlineCidImageInsideBodyAfterSanitization()
     {
@@ -124,6 +143,9 @@ public class MailMessageFactoryTests
         }
     }
 
+    /// <summary>
+    /// Xác nhận các giá trị Message-ID rỗng hoặc chỉ chứa khoảng trắng bên trong ngoặc nhọn đều bị bỏ qua.
+    /// </summary>
     [Fact]
     public async Task ReplyHeadersSkipWhitespaceOnlyAngleBracketIds()
     {
@@ -143,12 +165,18 @@ public class MailMessageFactoryTests
         Assert.Equal(["msg-valid@example.org"], parsed.References.ToArray());
     }
 
+    /// <summary>
+    /// Đảm bảo <c>CreateReplyContext</c> ném <see cref="ArgumentNullException"/> khi truyền thư gốc bằng <c>null</c>.
+    /// </summary>
     [Fact]
     public void CreateReplyContextThrowsWhenOriginalIsNull()
     {
         Assert.Throws<ArgumentNullException>(() => MailMessageFactory.CreateReplyContext(null!));
     }
 
+    /// <summary>
+    /// Xác nhận khi header <c>Reply-To</c> không hợp lệ thì hệ thống tự động quay về dùng địa chỉ <c>From</c>.
+    /// </summary>
     [Fact]
     public void CreateReplyContextFallsBackToFromWhenReplyToIsInvalid()
     {
@@ -166,6 +194,10 @@ public class MailMessageFactoryTests
         Assert.Equal("Re: Báo cáo", reply.Subject);
     }
 
+    /// <summary>
+    /// Kiểm tra việc lấy địa chỉ hợp lệ đầu tiên từ danh sách nhiều địa chỉ <c>Reply-To</c>,
+    /// đồng thời loại bỏ các Message-ID rỗng và trùng lặp.
+    /// </summary>
     [Fact]
     public void CreateReplyContextExtractsFirstValidMailboxAndSanitizesBlankMessageIds()
     {
@@ -187,6 +219,11 @@ public class MailMessageFactoryTests
         Assert.Equal(["msg-1@example.org"], reply.References);
     }
 
+    /// <summary>
+    /// Xác nhận các giá trị <c>Reply-To</c> sai định dạng hoặc nhóm rỗng (như <c>undisclosed-recipients:;</c>)
+    /// đều tự động dự phòng sang địa chỉ <c>From</c>.
+    /// </summary>
+    /// <param name="malformedReplyTo">Chuỗi Reply-To lỗi dùng để kiểm thử.</param>
     [Theory]
     [InlineData("invalid@")]
     [InlineData("@example.org")]
@@ -208,6 +245,10 @@ public class MailMessageFactoryTests
         Assert.Equal("Người Gửi <valid@example.org>", reply.Recipient);
     }
 
+    /// <summary>
+    /// Kiểm tra trích xuất địa chỉ hợp lệ đầu tiên từ <c>GroupAddress</c>, danh sách hỗn hợp
+    /// và trả về chuỗi rỗng khi không có địa chỉ nào sử dụng được.
+    /// </summary>
     [Fact]
     public void CreateReplyContextExtractsFirstValidMailboxFromGroupAndListAndReturnsEmptyWhenNoneValid()
     {
@@ -238,6 +279,10 @@ public class MailMessageFactoryTests
         Assert.Equal(string.Empty, MailMessageFactory.CreateReplyContext(unparseableDetail).Recipient);
     }
 
+    /// <summary>
+    /// Đảm bảo các Message-ID lỗi hoặc có chứa ký tự xuống dòng (nguy cơ header injection) đều bị loại bỏ
+    /// ở cả <c>CreateReplyContext</c> lẫn <c>CreateAsync</c> mà không ném ngoại lệ.
+    /// </summary>
     [Fact]
     public async Task MalformedMessageIdsAreSkippedInBothCreateReplyContextAndCreateAsync()
     {
@@ -272,6 +317,12 @@ public class MailMessageFactoryTests
         Assert.Equal(["good-1@example.org"], parsed.References.ToArray());
     }
 
+    /// <summary>
+    /// Hàm hỗ trợ mô phỏng gửi/nhận MIME: ghi <paramref name="message"/> ra <see cref="MemoryStream"/>
+    /// rồi tải ngược lại bằng <see cref="MimeMessage.LoadAsync(Stream, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="message">Bức thư MIME cần tuần tự hóa và đọc lại.</param>
+    /// <returns>Đối tượng <see cref="MimeMessage"/> mới đã đọc lại từ dữ liệu nhị phân MIME.</returns>
     private static async Task<MimeMessage> RoundTripAsync(MimeMessage message)
     {
         using var stream = new MemoryStream();

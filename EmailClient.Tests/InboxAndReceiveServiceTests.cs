@@ -13,6 +13,10 @@ using NSubstitute.ExceptionExtensions;
 
 namespace EmailClient.Tests;
 
+/// <summary>
+/// Kiểm thử toàn bộ nghiệp vụ nhận thư (IMAP và POP3), lọc chưa đọc, đánh dấu đã đọc,
+/// bất biến theo phiên đăng nhập, lưu tệp đính kèm và giải phóng tệp log <c>smtp.log</c> bằng mock NSubstitute.
+/// </summary>
 public class InboxAndReceiveServiceTests
 {
     private readonly MailCredentials _credentials = new("user@example.org", "test-only");
@@ -22,6 +26,9 @@ public class InboxAndReceiveServiceTests
     private readonly IMailFolder _inbox = Substitute.For<IMailFolder>();
     private readonly EmailService _service;
 
+    /// <summary>
+    /// Thiết lập bộ mock mặc định cho SMTP, IMAP (kèm thư mục Inbox có <c>UidValidity = 12345</c>) và POP3.
+    /// </summary>
     public InboxAndReceiveServiceTests()
     {
         _smtp.IsConnected.Returns(true);
@@ -32,6 +39,9 @@ public class InboxAndReceiveServiceTests
         _service = new EmailService(new GmailTransport(() => _smtp, () => _imap, () => _pop3));
     }
 
+    /// <summary>
+    /// Xác nhận khi đăng nhập chọn POP3 thì chỉ kiểm tra SMTP rồi POP3, hoàn toàn không chạm tới IMAP.
+    /// </summary>
     [Fact]
     public async Task Pop3SignInChecksSmtpThenPop3AndNeverTouchesImap()
     {
@@ -52,6 +62,9 @@ public class InboxAndReceiveServiceTests
         Assert.Empty(_imap.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Đảm bảo lỗi xác thực POP3 sau khi SMTP thành công vẫn làm đăng nhập thất bại và giải phóng POP3 client.
+    /// </summary>
     [Fact]
     public async Task Pop3FailureAfterSmtpSuccessFailsLoginAndDisposesPop3()
     {
@@ -66,6 +79,11 @@ public class InboxAndReceiveServiceTests
         _pop3.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Kiểm tra tải danh sách thư IMAP mở hộp thư ở chế độ ReadOnly, tìm kiếm đúng truy vấn
+    /// (<c>NotSeen</c> hoặc <c>All</c>), giới hạn số lượng và sắp xếp giảm dần theo UID.
+    /// </summary>
+    /// <param name="onlyUnread">Cờ chỉ lọc thư chưa đọc.</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -109,6 +127,9 @@ public class InboxAndReceiveServiceTests
         _imap.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Xác nhận khi IMAP không tìm thấy thư nào khớp điều kiện thì bỏ qua lệnh Fetch và trả danh sách rỗng.
+    /// </summary>
     [Fact]
     public async Task ImapEmptySearchSkipsFetchAndReturnsEmptyList()
     {
@@ -124,6 +145,10 @@ public class InboxAndReceiveServiceTests
             Arg.Any<IList<UniqueId>>(), Arg.Any<IFetchRequest>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// Kiểm tra tải danh sách thư POP3 duyệt ngược từ thư mới nhất theo UIDL và luôn gán <c>IsRead = null</c>
+    /// (bỏ qua tham số lọc chưa đọc vì POP3 không hỗ trợ cờ Seen).
+    /// </summary>
     [Fact]
     public async Task Pop3InboxFetchReadsNewestMessagesBackwardsWithUidlAndNullIsRead()
     {
@@ -151,6 +176,9 @@ public class InboxAndReceiveServiceTests
         _pop3.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Xác nhận hộp thư POP3 rỗng trả về danh sách rỗng ngay mà không gửi lệnh lấy UIDL.
+    /// </summary>
     [Fact]
     public async Task Pop3EmptyMailboxReturnsEmptyWithoutRequestingUids()
     {
@@ -164,6 +192,10 @@ public class InboxAndReceiveServiceTests
         await _pop3.DidNotReceive().GetMessageUidsAsync(Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// Kiểm tra mở thư IMAP sẽ mở thư mục ở chế độ ReadWrite, gắn cờ <c>MessageFlags.Seen</c> (<c>silent: true</c>)
+    /// và ngắt kết nối gọn gàng sau khi đọc xong.
+    /// </summary>
     [Fact]
     public async Task OpenImapMessageReadsInReadWriteMarksSeenAndDisconnects()
     {
@@ -192,6 +224,9 @@ public class InboxAndReceiveServiceTests
         _imap.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Đảm bảo nếu bước gắn cờ đã đọc lên IMAP bị lỗi mạng thì vẫn trả về nội dung thư kèm cảnh báo mềm (<c>WarningMessage</c>).
+    /// </summary>
     [Fact]
     public async Task OpenImapMessageReturnsContentWithWarningWhenMarkingSeenFails()
     {
@@ -210,6 +245,9 @@ public class InboxAndReceiveServiceTests
         Assert.Equal("Nội dung quan trọng", result.Value.TextBody);
     }
 
+    /// <summary>
+    /// Xác nhận khi mã <c>UIDVALIDITY</c> trên máy chủ đã thay đổi thì từ chối mở thư để tránh mở nhầm thư khác.
+    /// </summary>
     [Fact]
     public async Task OpenImapMessageFailsWhenUidValidityChanged()
     {
@@ -223,6 +261,9 @@ public class InboxAndReceiveServiceTests
         await _inbox.DidNotReceive().GetMessageAsync(Arg.Any<UniqueId>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// Đảm bảo thư đã bị xóa/di chuyển trên máy chủ được chuyển thành thông báo thân thiện nhắc nhấn Làm mới.
+    /// </summary>
     [Fact]
     public async Task OpenImapMessageHandlesDeletedMessageGracefully()
     {
@@ -237,6 +278,9 @@ public class InboxAndReceiveServiceTests
         Assert.Contains("Làm mới", result.ErrorMessage);
     }
 
+    /// <summary>
+    /// Kiểm tra mở thư POP3 tìm lại đúng chỉ số thư dựa trên chuỗi UIDL, đọc nội dung và ngắt kết nối.
+    /// </summary>
     [Fact]
     public async Task OpenPop3MessageResolvesUidlAndDisconnects()
     {
@@ -258,6 +302,9 @@ public class InboxAndReceiveServiceTests
         _pop3.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Xác nhận báo lỗi rõ ràng khi không còn tìm thấy UIDL tương ứng trên máy chủ POP3.
+    /// </summary>
     [Fact]
     public async Task OpenPop3MessageFailsWhenUidlIsMissing()
     {
@@ -272,6 +319,10 @@ public class InboxAndReceiveServiceTests
         await _pop3.DidNotReceive().GetMessageAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// Đảm bảo giới hạn tải thư nằm ngoài khoảng 1..200 bị từ chối ngay trước khi mở kết nối mạng.
+    /// </summary>
+    /// <param name="limit">Số lượng thư tối đa không hợp lệ cần kiểm thử.</param>
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]
@@ -286,6 +337,10 @@ public class InboxAndReceiveServiceTests
         Assert.Empty(_pop3.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Xác nhận mọi trường hợp lệch giao thức (mở tham chiếu IMAP bằng POP3 hoặc ngược lại)
+    /// hay UID/UIDVALIDITY bằng 0 đều bị chặn trước khi kết nối mạng.
+    /// </summary>
     [Fact]
     public async Task ProtocolMismatchAndInvalidUidAreRejectedBeforeConnecting()
     {
@@ -306,6 +361,9 @@ public class InboxAndReceiveServiceTests
         Assert.Empty(_pop3.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Đảm bảo tham chiếu thư sinh ra trong phiên đăng nhập A không thể đem sang mở ở phiên đăng nhập B.
+    /// </summary>
     [Fact]
     public async Task SessionScopedReferenceCannotBeReusedInAnotherSession()
     {
@@ -331,6 +389,10 @@ public class InboxAndReceiveServiceTests
         Assert.Empty(_imap.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Kiểm tra POP3 xử lý an toàn trường hợp UIDL có khoảng trắng thừa hai đầu
+    /// và giới hạn đúng số lượng khi danh sách UID ngắn hơn <c>pop3.Count</c>.
+    /// </summary>
     [Fact]
     public async Task Pop3HandlesWhitespacePaddedServerUidlAndClampsShortUidList()
     {
@@ -354,6 +416,9 @@ public class InboxAndReceiveServiceTests
         Assert.Equal("Nội dung 1", detailResult.Value!.TextBody);
     }
 
+    /// <summary>
+    /// Xác nhận lỗi timeout nội bộ (khi người gọi không bấm hủy) được ánh xạ sang lời nhắc kiểm tra mục "Thư đã gửi".
+    /// </summary>
     [Fact]
     public async Task InternalTimeoutCancellationIsMappedToFriendlyErrorWithoutThrowing()
     {
@@ -369,6 +434,9 @@ public class InboxAndReceiveServiceTests
         Assert.Contains("Thư đã gửi", result.ErrorMessage);
     }
 
+    /// <summary>
+    /// Đảm bảo lỗi SMTP vượt quá giới hạn dung lượng thư trả về thông báo rõ ràng về dung lượng đính kèm.
+    /// </summary>
     [Fact]
     public async Task SmtpMessageSizeRejectionReturnsClearAttachmentLimitError()
     {
@@ -386,6 +454,9 @@ public class InboxAndReceiveServiceTests
         Assert.Contains("dung lượng", result.ErrorMessage);
     }
 
+    /// <summary>
+    /// Kiểm tra lưu tệp đính kèm ghi đúng toàn bộ byte tiếng Việt ra đĩa và báo lỗi khi đường dẫn rỗng hoặc thiếu thư mục.
+    /// </summary>
     [Fact]
     public async Task SaveAttachmentWritesExactBytesAndHandlesBadPaths()
     {
@@ -417,6 +488,10 @@ public class InboxAndReceiveServiceTests
         }
     }
 
+    /// <summary>
+    /// Xác nhận sau khi gọi <c>Dispose</c> trên SMTP client có gắn <c>ProtocolLogger</c>
+    /// thì tệp log <c>smtp.log</c> được mở lại và xóa ngay lập tức (không rò rỉ file handle).
+    /// </summary>
     [Fact]
     public void CreateLoggingSmtpClientDisposesProtocolLoggerAndReleasesLogFile()
     {
@@ -448,6 +523,14 @@ public class InboxAndReceiveServiceTests
         }
     }
 
+    /// <summary>
+    /// Hàm hỗ trợ tạo nhanh đối tượng <see cref="IMessageSummary"/> giả lập cho các bài test IMAP.
+    /// </summary>
+    /// <param name="uid">UID của thư giả lập.</param>
+    /// <param name="from">Chuỗi người gửi.</param>
+    /// <param name="subject">Tiêu đề thư.</param>
+    /// <param name="flags">Cờ trạng thái IMAP (ví dụ <c>Seen</c> hoặc <c>None</c>).</param>
+    /// <returns>Đối tượng <see cref="IMessageSummary"/> giả lập bằng NSubstitute.</returns>
     private static IMessageSummary CreateImapSummary(uint uid, string from, string subject, MessageFlags flags)
     {
         var summary = Substitute.For<IMessageSummary>();
@@ -465,6 +548,13 @@ public class InboxAndReceiveServiceTests
         return summary;
     }
 
+    /// <summary>
+    /// Hàm hỗ trợ dựng một bức thư <see cref="MimeMessage"/> văn bản thuần nhỏ gọn dùng trong các bài test.
+    /// </summary>
+    /// <param name="from">Địa chỉ người gửi.</param>
+    /// <param name="subject">Tiêu đề thư.</param>
+    /// <param name="body">Nội dung văn bản thuần.</param>
+    /// <returns>Đối tượng <see cref="MimeMessage"/> sẵn sàng sử dụng.</returns>
     private static MimeMessage CreateMimeMessage(string from, string subject, string body) => new()
     {
         From = { MailboxAddress.Parse(from) },

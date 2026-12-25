@@ -2,8 +2,17 @@ using System.Drawing.Drawing2D;
 
 namespace EmailClient.UI;
 
+// Tệp phụ (partial class) của CartoonTheme chuyên vẽ thanh banner tím, linh vật và các nhãn badge trên đầu mỗi Form.
 internal static partial class CartoonTheme
 {
+    /// <summary>
+    /// Gắn sự kiện vẽ cho thanh banner đầu cửa sổ gồm nền tím có họa tiết mờ, linh vật, tiêu đề đổ bóng và phụ đề tùy chọn.
+    /// </summary>
+    /// <param name="banner">Panel nền của banner.</param>
+    /// <param name="iconPanel">Panel dùng để vẽ linh vật bên trái.</param>
+    /// <param name="titleLabel">Nhãn tiêu đề chính.</param>
+    /// <param name="subtitleLabel">Nhãn phụ đề dạng viên thuốc mờ cạnh tiêu đề (có thể là <c>null</c>).</param>
+    /// <param name="iconKind">Loại biểu tượng linh vật muốn vẽ.</param>
     public static void StyleHeroBanner(
         Panel banner,
         Panel iconPanel,
@@ -81,6 +90,11 @@ internal static partial class CartoonTheme
         }
     }
 
+    /// <summary>
+    /// Vẽ hình minh họa linh vật bằng các khối hình học GDI+ cơ bản (hình tròn, tam giác, đường cong).
+    /// </summary>
+    /// <param name="graphics">Đối tượng vẽ GDI+ của panel biểu tượng.</param>
+    /// <param name="kind">Loại linh vật cần vẽ (phong bì cười, thư mở hoặc máy bay giấy).</param>
     private static void PaintHeroIcon(Graphics graphics, HeroIconKind kind)
     {
         graphics.Clear(HeroPurple);
@@ -173,6 +187,13 @@ internal static partial class CartoonTheme
         }
     }
 
+    /// <summary>
+    /// Trang trí một <see cref="Label"/> thành nhãn badge dạng "viên thuốc" 3D trên banner
+    /// với màu sắc lấy động từ hàm <paramref name="colorProvider"/> mỗi lần vẽ lại.
+    /// </summary>
+    /// <param name="pill">Nhãn cần trang trí.</param>
+    /// <param name="colorProvider">Hàm trả về bộ 3 màu (mặt trên, gờ nổi dưới, màu chữ) theo trạng thái hiện tại.</param>
+    /// <param name="glossy"><c>true</c> để vẽ thêm vệt bóng phản quang phía trên nhãn.</param>
     public static void StyleHeroPill(
         Label pill,
         Func<(Color Top, Color Ledge, Color Text)> colorProvider,

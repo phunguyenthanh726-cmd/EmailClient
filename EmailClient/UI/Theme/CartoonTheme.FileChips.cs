@@ -2,16 +2,35 @@ using System.Drawing.Drawing2D;
 
 namespace EmailClient.UI;
 
+// Tệp phụ (partial class) của CartoonTheme chuyên vẽ các nút "thẻ chip" đại diện cho tệp đính kèm và ảnh nội tuyến.
 internal static partial class CartoonTheme
 {
+    /// <summary>Phân loại kiểu chip tệp để chọn đúng màu nền, viền và khoảng đệm.</summary>
     private enum FileChipKind { Received, Attachment, InlineImage }
 
+    /// <summary>
+    /// Trang trí nút tải tệp đính kèm trong cửa sổ đọc thư (<c>ReadMailForm</c>).
+    /// </summary>
+    /// <param name="chip">Nút đại diện cho tệp đính kèm đã nhận.</param>
+    /// <param name="owner">Form chứa nút (dùng để đọc hệ số phóng to <c>DeviceDpi</c>).</param>
     public static void StyleAttachmentChip(Button chip, Form owner) =>
         StyleFileChip(chip, owner, FileChipKind.Received);
 
+    /// <summary>
+    /// Trang trí nút sticker tệp/ảnh đã chọn trong cửa sổ soạn thư (<c>ComposeMailForm</c>).
+    /// </summary>
+    /// <param name="chip">Nút đại diện cho tệp vừa chọn (bấm vào để gỡ bỏ).</param>
+    /// <param name="owner">Form chứa nút (dùng để đọc <c>DeviceDpi</c>).</param>
+    /// <param name="isInline"><c>true</c> nếu là ảnh nội tuyến <c>cid:</c>; <c>false</c> nếu là tệp đính kèm thường.</param>
     public static void StyleStickerChip(Button chip, Form owner, bool isInline) =>
         StyleFileChip(chip, owner, isInline ? FileChipKind.InlineImage : FileChipKind.Attachment);
 
+    /// <summary>
+    /// Cấu hình kích thước (tự co theo độ dài tên tệp và DPI), font chữ, sự kiện rê chuột và vẽ nền cho chip tệp.
+    /// </summary>
+    /// <param name="chip">Nút chip cần trang trí.</param>
+    /// <param name="owner">Form cha cung cấp thông tin DPI màn hình.</param>
+    /// <param name="kind">Loại chip (đã nhận, đính kèm khi soạn hoặc ảnh nội tuyến).</param>
     private static void StyleFileChip(Button chip, Form owner, FileChipKind kind)
     {
         float scale = owner.DeviceDpi / 96f;
@@ -35,6 +54,13 @@ internal static partial class CartoonTheme
         chip.Paint += (_, e) => PaintFileChip(e.Graphics, chip, kind, hovered);
     }
 
+    /// <summary>
+    /// Vẽ thân nút chip dạng viên thuốc 3D kèm viền, bóng gờ dưới và chữ cắt gọn bằng dấu ba chấm nếu tên tệp quá dài.
+    /// </summary>
+    /// <param name="graphics">Đối tượng vẽ GDI+.</param>
+    /// <param name="chip">Nút chip đang được vẽ.</param>
+    /// <param name="kind">Loại chip để quyết định bảng màu.</param>
+    /// <param name="hovered">Chuột có đang nằm trên chip hay không.</param>
     private static void PaintFileChip(Graphics graphics, Button chip, FileChipKind kind, bool hovered)
     {
         graphics.Clear(chip.BackColor);

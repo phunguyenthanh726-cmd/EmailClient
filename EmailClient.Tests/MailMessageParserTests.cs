@@ -5,8 +5,16 @@ using MimeKit;
 
 namespace EmailClient.Tests;
 
+/// <summary>
+/// Kiểm thử bộ chuyển đổi dữ liệu MailKit/MimeKit sang mô hình thuần (<see cref="MailSummary"/>, <see cref="MailDetail"/>)
+/// và các quy tắc chuẩn hóa địa chỉ trả lời RFC 5322.
+/// </summary>
 public class MailMessageParserTests
 {
+    /// <summary>
+    /// Kiểm tra phân tích trọn gói một thư HTML có ảnh nội tuyến <c>cid:</c>, thẻ <c>&lt;script&gt;</c> độc hại,
+    /// tệp đính kèm thường và một bức thư email đính kèm lồng (<c>.eml</c>).
+    /// </summary>
     [Fact]
     public void ParsesHtmlMessageWithInlineCidImageAndAttachments()
     {
@@ -79,6 +87,10 @@ public class MailMessageParserTests
         Assert.NotEmpty(detail.Attachments[1].Content);
     }
 
+    /// <summary>
+    /// Đảm bảo sinh chuỗi mặc định dễ đọc khi thư thiếu người gửi hoặc tiêu đề,
+    /// đồng thời gắn <c>IsRead = null</c> cho thư POP3.
+    /// </summary>
     [Fact]
     public void ProvidesReadableFallbacksWhenSenderAndSubjectAreEmpty()
     {
@@ -96,6 +108,12 @@ public class MailMessageParserTests
         Assert.Equal("Nội dung", detail.TextBody);
     }
 
+    /// <summary>
+    /// Xác nhận quy tắc dựng ngữ cảnh trả lời chuẩn RFC 5322: giữ nguyên nếu đã có <c>Re:</c>/<c>RE:</c>,
+    /// thêm một tiền tố duy nhất nếu chưa có và không lặp ID trong <c>References</c>.
+    /// </summary>
+    /// <param name="originalSubject">Tiêu đề thư gốc.</param>
+    /// <param name="expectedSubject">Tiêu đề trả lời kỳ vọng.</param>
     [Theory]
     [InlineData("Chào bạn", "Re: Chào bạn")]
     [InlineData("Re: Chào bạn", "Re: Chào bạn")]
@@ -121,6 +139,9 @@ public class MailMessageParserTests
         Assert.Equal(["msg-1@example.org", "msg-2@example.org", "msg-3@example.org"], reply.References);
     }
 
+    /// <summary>
+    /// Xác nhận khi không có <c>Reply-To</c> thì dùng <c>From</c> và nối thêm <c>Message-ID</c> gốc vào cuối <c>References</c>.
+    /// </summary>
     [Fact]
     public void ReplyContextFallsBackToFromAndAppendsMessageIdToReferences()
     {
@@ -142,6 +163,9 @@ public class MailMessageParserTests
         Assert.Equal(["msg-1@example.org", "msg-2@example.org"], reply.References);
     }
 
+    /// <summary>
+    /// Đảm bảo ảnh nội tuyến định dạng SVG (<c>image/svg+xml</c>) bị từ chối vì SVG có thể chứa script độc hại.
+    /// </summary>
     [Fact]
     public void RejectsUnsafeSvgInlineCidResources()
     {
@@ -170,6 +194,12 @@ public class MailMessageParserTests
         Assert.DoesNotContain("cid:svg-1@example.org", detail.HtmlBody!, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Kiểm tra tên hiển thị chứa dấu phẩy, dấu hai chấm hoặc dấu chấm vẫn được bọc ngoặc kép hợp lệ
+    /// theo RFC 5322 và gửi lại được mà không lỗi xác thực.
+    /// </summary>
+    /// <param name="displayName">Tên hiển thị chứa ký tự đặc biệt.</param>
+    /// <param name="email">Địa chỉ email thuần đi kèm.</param>
     [Theory]
     [InlineData("Doe, John", "john.doe@example.org")]
     [InlineData("Team: NT106", "nt106@uit.edu.vn")]
@@ -196,6 +226,9 @@ public class MailMessageParserTests
         Assert.Equal(email, MailboxAddress.Parse(reply.Recipient).Address);
     }
 
+    /// <summary>
+    /// Đảm bảo khi trả lời thư không có tiêu đề thì chỉ sinh <c>"Re:"</c> sạch, không ghép chuỗi <c>"(Không có tiêu đề)"</c>.
+    /// </summary>
     [Fact]
     public void ReplyingToEmptySubjectMessageProducesCleanRePrefixWithoutPlaceholder()
     {
@@ -212,6 +245,9 @@ public class MailMessageParserTests
         Assert.Equal("Re:", reply.Subject);
     }
 
+    /// <summary>
+    /// Xác nhận kiểu MIME không chuẩn <c>image/jpg</c> được tự động chuẩn hóa thành <c>image/jpeg</c> khi tạo data URI.
+    /// </summary>
     [Fact]
     public void NormalizesNonStandardImageJpgInlineMimeTypeToImageJpeg()
     {
@@ -239,6 +275,9 @@ public class MailMessageParserTests
         Assert.Contains($"data:image/jpeg;base64,{Convert.ToBase64String(jpegBytes)}", detail.HtmlBody!);
     }
 
+    /// <summary>
+    /// Kiểm tra parser tự động rơi về <c>From</c> khi trường <c>Reply-To</c> chỉ chứa địa chỉ cục bộ hoặc địa chỉ rỗng.
+    /// </summary>
     [Fact]
     public void ParserFallsBackToFromWhenReplyToHasOnlyLocalOrEmptyMailboxes()
     {
@@ -255,6 +294,10 @@ public class MailMessageParserTests
         Assert.Equal("Giảng Viên <gv@uit.edu.vn>", detail.ReplyToAddress);
     }
 
+    /// <summary>
+    /// Đảm bảo <c>FormatMailboxForHeader</c> loại bỏ ký tự điều khiển (<c>\r</c>, <c>\n</c>, <c>\t</c>) trong tên hiển thị
+    /// để chuỗi địa chỉ luôn nằm gọn trên một dòng hợp lệ.
+    /// </summary>
     [Fact]
     public void FormatMailboxForHeaderStripsControlCharactersFromDisplayName()
     {

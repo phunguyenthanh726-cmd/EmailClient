@@ -2,14 +2,22 @@ using System.Drawing.Drawing2D;
 
 namespace EmailClient.UI;
 
+// Tệp phụ (partial class) của CartoonTheme chuyên vẽ avatar người gửi và toàn bộ bảng danh sách email (Owner-Draw ListView).
 internal static partial class CartoonTheme
 {
+    /// <summary>Cờ định dạng chữ căn giữa ngang và dọc trên một dòng.</summary>
     private const TextFormatFlags CenteredText =
         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
+    /// <summary>Cờ định dạng chữ trong ô bảng: căn trái, cắt dấu ba chấm nếu tràn và tắt ký tự gạch chân <c>&amp;</c>.</summary>
     private const TextFormatFlags ColumnText =
         TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
         | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
 
+    /// <summary>
+    /// Gắn sự kiện vẽ avatar hình tròn cỡ lớn (hiển thị chữ cái đầu của người gửi) lên panel đầu cửa sổ đọc thư.
+    /// </summary>
+    /// <param name="panel">Panel chứa avatar.</param>
+    /// <param name="getSenderName">Hàm lấy tên người gửi mới nhất mỗi khi cần vẽ lại.</param>
     public static void StyleSenderAvatar(Panel panel, Func<string> getSenderName)
     {
         panel.Paint += (_, e) =>
@@ -20,6 +28,14 @@ internal static partial class CartoonTheme
         };
     }
 
+    /// <summary>
+    /// Vẽ một hình tròn avatar 3D có bóng dưới và chữ cái đầu của <paramref name="name"/> ở chính giữa
+    /// (màu sắc chọn cố định dựa theo hash của tên nên cùng một người gửi luôn có cùng màu).
+    /// </summary>
+    /// <param name="graphics">Đối tượng vẽ GDI+.</param>
+    /// <param name="bounds">Khung vuông giới hạn vòng tròn avatar.</param>
+    /// <param name="name">Tên người gửi dùng để chọn màu và lấy ký tự đầu.</param>
+    /// <param name="large"><c>true</c> cho avatar lớn ở cửa sổ đọc thư; <c>false</c> cho avatar nhỏ trong danh sách.</param>
     private static void DrawAvatar(Graphics graphics, Rectangle bounds, string name, bool large)
     {
         var colors = AvatarPalette[Math.Abs(name.GetHashCode() % AvatarPalette.Length)];
@@ -43,10 +59,16 @@ internal static partial class CartoonTheme
         TextRenderer.DrawText(graphics, initial, font, bounds, Color.White, CenteredText | TextFormatFlags.NoPrefix);
     }
 
+    /// <summary>
+    /// Kích hoạt vẽ tùy biến toàn bộ header và từng ô của <see cref="ListView"/>,
+    /// kèm theo dõi dòng đang được rê chuột qua để tô màu nền nhẹ.
+    /// </summary>
+    /// <param name="listView">Bảng danh sách email cần áp dụng giao diện.</param>
     public static void StyleEmailListView(ListView listView)
     {
         int hoveredIndex = -1;
 
+        // Hàm cục bộ yêu cầu vẽ lại đúng một dòng khi trạng thái hover thay đổi.
         void InvalidateRow(int index)
         {
             if (index >= 0 && index < listView.Items.Count)
@@ -55,6 +77,7 @@ internal static partial class CartoonTheme
             }
         }
 
+        // Hàm cục bộ cập nhật chỉ số dòng đang hover và chỉ vẽ lại dòng cũ cùng dòng mới.
         void UpdateHover(int nextIndex)
         {
             if (nextIndex == hoveredIndex)
@@ -73,6 +96,11 @@ internal static partial class CartoonTheme
         listView.DrawSubItem += (_, e) => DrawMailCell(e, e.ItemIndex == hoveredIndex);
     }
 
+    /// <summary>
+    /// Vẽ thanh tiêu đề cột màu tím đậm có vạch kẻ mờ phân tách từng cột.
+    /// </summary>
+    /// <param name="sender">Bảng ListView phát sự kiện.</param>
+    /// <param name="e">Thông tin tiêu đề cột cần vẽ.</param>
     private static void DrawColumnHeader(object? sender, DrawListViewColumnHeaderEventArgs e)
     {
         using var background = new SolidBrush(TableHeaderBg);
@@ -90,6 +118,11 @@ internal static partial class CartoonTheme
             e.ColumnIndex == 0 ? CenteredText : ColumnText);
     }
 
+    /// <summary>
+    /// Vẽ từng ô dữ liệu trong một dòng thư (STT, Người gửi kèm avatar, Tiêu đề kèm badge "MỚI" nếu chưa đọc, Ngày giờ).
+    /// </summary>
+    /// <param name="e">Thông tin ô và dòng thư đang được vẽ.</param>
+    /// <param name="hovered">Dòng này có đang nằm dưới con trỏ chuột hay không.</param>
     private static void DrawMailCell(DrawListViewSubItemEventArgs e, bool hovered)
     {
         if (e.Item is null)
@@ -137,6 +170,14 @@ internal static partial class CartoonTheme
         TextRenderer.DrawText(graphics, text, font, textBounds, color, ColumnText);
     }
 
+    /// <summary>
+    /// Vẽ cột số thứ tự (STT); tô vạch xanh bên trái nếu dòng đang được chọn và bọc badge vàng nếu thư chưa đọc.
+    /// </summary>
+    /// <param name="graphics">Đối tượng vẽ GDI+.</param>
+    /// <param name="bounds">Khung bao của ô STT.</param>
+    /// <param name="number">Chuỗi số thứ tự hiển thị.</param>
+    /// <param name="selected">Dòng có đang được chọn hay không.</param>
+    /// <param name="unread">Thư có đang ở trạng thái chưa đọc hay không.</param>
     private static void DrawRowNumber(Graphics graphics, Rectangle bounds, string number, bool selected, bool unread)
     {
         if (selected)
@@ -156,6 +197,14 @@ internal static partial class CartoonTheme
         TextRenderer.DrawText(graphics, number, font, bounds, TextMuted, CenteredText);
     }
 
+    /// <summary>
+    /// Vẽ một nhãn bo góc màu vàng chữ nâu đậm (dùng cho chữ "MỚI" ở tiêu đề và số thứ tự thư chưa đọc).
+    /// </summary>
+    /// <param name="graphics">Đối tượng vẽ GDI+.</param>
+    /// <param name="bounds">Khung bao của badge.</param>
+    /// <param name="text">Nội dung chữ hiển thị bên trong badge.</param>
+    /// <param name="fontSize">Cỡ chữ tính bằng point.</param>
+    /// <param name="radius">Bán kính bo góc của badge.</param>
     private static void DrawUnreadBadge(Graphics graphics, Rectangle bounds, string text, float fontSize, float radius)
     {
         using var path = CreateRoundedRectPath(bounds, radius);
@@ -165,6 +214,11 @@ internal static partial class CartoonTheme
         TextRenderer.DrawText(graphics, text, font, bounds, DuoGoldText, CenteredText);
     }
 
+    /// <summary>
+    /// Tự động tính lại độ rộng cột Tiêu đề (cột chỉ số 2) để lấp đầy phần chiều ngang còn lại của bảng,
+    /// có trừ thêm bề rộng thanh cuộn dọc nếu danh sách dài vượt quá chiều cao hiển thị.
+    /// </summary>
+    /// <param name="listView">Bảng danh sách email gồm 4 cột.</param>
     public static void AdjustEmailListColumns(ListView listView)
     {
         if (listView.Columns.Count < 4)

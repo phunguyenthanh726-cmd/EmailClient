@@ -10,6 +10,10 @@ using NSubstitute.ExceptionExtensions;
 
 namespace EmailClient.Tests;
 
+/// <summary>
+/// Kiểm thử các luồng đăng nhập SMTP/IMAP, gửi thư, hủy thao tác và ánh xạ lỗi mạng của <see cref="EmailService"/>
+/// bằng các đối tượng MailKit giả lập từ thư viện NSubstitute (chạy độc lập không cần Internet).
+/// </summary>
 public class EmailServiceTests
 {
     private readonly MailCredentials _credentials = new("user@example.org", "test-only");
@@ -18,6 +22,9 @@ public class EmailServiceTests
     private readonly IImapClient _imap = Substitute.For<IImapClient>();
     private readonly EmailService _service;
 
+    /// <summary>
+    /// Khởi tạo bộ giả lập SMTP/IMAP mặc định ở trạng thái đã kết nối và tiêm vào <see cref="EmailService"/>.
+    /// </summary>
     public EmailServiceTests()
     {
         _smtp.IsConnected.Returns(true);
@@ -25,6 +32,10 @@ public class EmailServiceTests
         _service = new EmailService(new GmailTransport(() => _smtp, () => _imap));
     }
 
+    /// <summary>
+    /// Xác nhận đăng nhập kiểm tra tuần tự cả SMTP rồi tới IMAP, không gửi thư nào,
+    /// đồng thời ngắt kết nối và gọi <c>Dispose</c> cho từng client sau khi xong.
+    /// </summary>
     [Fact]
     public async Task SignInChecksBothServersWithoutSendingAndReleasesEachClient()
     {
@@ -45,6 +56,9 @@ public class EmailServiceTests
         await _smtp.DidNotReceive().SendAsync(Arg.Any<ISendRequest>());
     }
 
+    /// <summary>
+    /// Đảm bảo dữ liệu đầu vào không hợp lệ bị chặn ngay từ bước kiểm tra và không bao giờ mở kết nối mạng.
+    /// </summary>
     [Fact]
     public async Task InvalidInputNeverOpensAConnection()
     {
@@ -57,6 +71,10 @@ public class EmailServiceTests
         Assert.Empty(_imap.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Xác nhận nếu SMTP xác thực thất bại thì bỏ qua bước kiểm tra IMAP, không lộ mật khẩu trong thông báo lỗi
+    /// và vẫn giải phóng client SMTP.
+    /// </summary>
     [Fact]
     public async Task FailedSmtpLoginSkipsImapAndDoesNotExposeServerDetails()
     {
@@ -72,6 +90,9 @@ public class EmailServiceTests
         Assert.Empty(_imap.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Đảm bảo nếu SMTP thành công nhưng IMAP thất bại thì cả quá trình đăng nhập vẫn thất bại và client IMAP được giải phóng.
+    /// </summary>
     [Fact]
     public async Task ImapFailureAfterSmtpSuccessStillFailsLoginAndReleasesImap()
     {
@@ -85,6 +106,9 @@ public class EmailServiceTests
         _imap.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Kiểm tra khi chưa kết nối được socket thì vẫn gọi <c>Dispose</c> mà không cố gửi lệnh <c>Disconnect</c>.
+    /// </summary>
     [Fact]
     public async Task UnconnectedClientIsDisposedWithoutDisconnect()
     {
@@ -99,6 +123,9 @@ public class EmailServiceTests
         _smtp.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Xác nhận thao tác gửi thư chỉ dùng đúng một phiên SMTP (không đụng tới IMAP) rồi ngắt kết nối và giải phóng.
+    /// </summary>
     [Fact]
     public async Task SendUsesOneAuthenticatedSmtpSessionAndNoImap()
     {
@@ -126,6 +153,10 @@ public class EmailServiceTests
         Assert.Empty(_imap.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Đảm bảo lỗi phát sinh trong lúc gửi lệnh QUIT/Disconnect không bao giờ ghi đè lên kết quả thật của bước gửi thư.
+    /// </summary>
+    /// <param name="sendFails">Kịch bản mô phỏng bước gửi thư thất bại (<c>true</c>) hoặc thành công (<c>false</c>).</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -143,6 +174,10 @@ public class EmailServiceTests
         _smtp.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Kiểm tra khi <see cref="CancellationToken"/> bị hủy giữa lúc xác thực thì phiên được đóng sạch
+    /// bằng token chưa hủy và không thực hiện lệnh gửi thư.
+    /// </summary>
     [Fact]
     public async Task CancellationDuringAuthenticationClosesTheSessionWithoutSending()
     {
@@ -162,6 +197,9 @@ public class EmailServiceTests
         _smtp.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Xác nhận nếu token đã bị hủy trước khi gọi hàm thì ứng dụng không khởi tạo bất kỳ client mạng nào.
+    /// </summary>
     [Fact]
     public async Task CancellationBeforeSignInOrSendCreatesNoClient()
     {
@@ -177,6 +215,9 @@ public class EmailServiceTests
         Assert.Equal(0, created);
     }
 
+    /// <summary>
+    /// Đảm bảo email người gửi sai định dạng bị chặn trước khi kết nối tới máy chủ SMTP.
+    /// </summary>
     [Fact]
     public async Task InvalidSenderCannotReachSmtp()
     {
@@ -186,6 +227,9 @@ public class EmailServiceTests
         Assert.Empty(_smtp.ReceivedCalls());
     }
 
+    /// <summary>
+    /// Xác nhận khi máy chủ SMTP từ chối người nhận thì trả về thông báo lỗi nhắc tới "người nhận" và không tự gửi lại.
+    /// </summary>
     [Fact]
     public async Task RefusedRecipientReportsAUsefulErrorWithoutRetrying()
     {
@@ -200,6 +244,9 @@ public class EmailServiceTests
         _smtp.Received(1).Dispose();
     }
 
+    /// <summary>
+    /// Đảm bảo <c>EmailService.CreateReplyContext</c> ủy quyền đúng sang <c>MailMessageFactory</c> theo chuẩn RFC 5322.
+    /// </summary>
     [Fact]
     public void CreateReplyContextDelegatesToRfc5322Factory()
     {
@@ -220,6 +267,9 @@ public class EmailServiceTests
         Assert.Equal(["msg-1@uit.edu.vn", "msg-5@uit.edu.vn"], reply.References);
     }
 
+    /// <summary>
+    /// Xác nhận <c>CreateReplyContext</c> ném <see cref="ArgumentNullException"/> nếu tham số chi tiết thư bằng <c>null</c>.
+    /// </summary>
     [Fact]
     public void CreateReplyContextThrowsWhenDetailIsNull()
     {

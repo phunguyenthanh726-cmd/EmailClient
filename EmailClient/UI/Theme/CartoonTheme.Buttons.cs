@@ -2,8 +2,15 @@ using System.Drawing.Drawing2D;
 
 namespace EmailClient.UI;
 
+// Tệp phụ (partial class) của CartoonTheme chuyên vẽ các nút bấm 3D kiểu hoạt hình (có hiệu ứng hover và lún xuống khi nhấn).
 internal static partial class CartoonTheme
 {
+    /// <summary>
+    /// Biến một nút <see cref="Button"/> thông thường thành nút 3D bo tròn có hiệu ứng rê chuột,
+    /// nhấn lún xuống 3px và chuyển sang màu xám khi bị vô hiệu hóa.
+    /// </summary>
+    /// <param name="button">Nút bấm WinForms cần áp dụng kiểu dáng.</param>
+    /// <param name="style">Bảng màu nút mong muốn (<see cref="ToyButtonStyle"/>).</param>
     public static void StyleToyButton(Button button, ToyButtonStyle style)
     {
         bool hovered = false;
@@ -64,6 +71,13 @@ internal static partial class CartoonTheme
         };
     }
 
+    /// <summary>
+    /// Trả về bộ màu (mặt nút, gờ dưới, màu chữ, màu viền tùy chọn) dựa trên kiểu nút và trạng thái tương tác hiện tại.
+    /// </summary>
+    /// <param name="style">Bảng màu của nút.</param>
+    /// <param name="enabled">Nút có đang được phép bấm hay không.</param>
+    /// <param name="hovered">Chuột có đang di chuyển nằm trên nút hay không.</param>
+    /// <returns>Bộ 4 giá trị màu tương ứng.</returns>
     private static (Color Face, Color Ledge, Color Text, Color? Border) GetButtonColors(
         ToyButtonStyle style, bool enabled, bool hovered)
     {

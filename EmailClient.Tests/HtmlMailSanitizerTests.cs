@@ -2,8 +2,16 @@ using EmailClient.Services;
 
 namespace EmailClient.Tests;
 
+/// <summary>
+/// Kiểm thử bảo mật cho <see cref="HtmlMailSanitizer"/>: chặn thẻ nguy hiểm, thuộc tính sự kiện,
+/// tài nguyên ngoài, các kỹ thuật lách bộ lọc CSS/HTML và bảo toàn ảnh nội tuyến <c>cid:</c> an toàn.
+/// </summary>
 public class HtmlMailSanitizerTests
 {
+    /// <summary>
+    /// Xác nhận các thẻ nguy hiểm (<c>&lt;script&gt;</c>, <c>&lt;iframe&gt;</c>, <c>&lt;object&gt;</c>, <c>&lt;embed&gt;</c>, <c>&lt;svg&gt;</c>)
+    /// và các thuộc tính sự kiện (<c>onclick</c>, <c>onmouseover</c>, <c>onerror</c>) đều bị gỡ bỏ.
+    /// </summary>
     [Fact]
     public void RemovesDangerousTagsAndInlineEventHandlers()
     {
@@ -38,6 +46,10 @@ public class HtmlMailSanitizerTests
         Assert.Contains("charset=\"utf-8\"", sanitized);
     }
 
+    /// <summary>
+    /// Xác nhận các giao thức nguy hiểm (<c>javascript:</c>, <c>vbscript:</c>), ảnh ngoài, SVG base64
+    /// và chỉ thị CSS cũ (<c>expression</c>, <c>behavior</c>, <c>@import</c>) đều bị vô hiệu hóa.
+    /// </summary>
     [Fact]
     public void BlocksRemoteResourcesAndUnsafeLinksAndLegacyCssVectors()
     {
@@ -66,6 +78,10 @@ public class HtmlMailSanitizerTests
         Assert.Contains("Nội dung", sanitized);
     }
 
+    /// <summary>
+    /// Đảm bảo mã <c>cid:</c> hợp lệ được thay bằng <c>data:image/...;base64,...</c>,
+    /// còn mã thiếu hoặc sai cú pháp phần trăm sẽ bị xóa sạch an toàn.
+    /// </summary>
     [Fact]
     public void ResolvesKnownCidInlineImagesAndSafelyClearsUnknownOrMalformedCids()
     {
@@ -88,6 +104,10 @@ public class HtmlMailSanitizerTests
         Assert.DoesNotContain("cid:100%invalid", sanitized);
     }
 
+    /// <summary>
+    /// Kiểm tra phòng thủ trước các chiêu tấn công nâng cao: thuộc tính ngăn cách bằng <c>/</c>,
+    /// thẻ lồng nhau (<c>&lt;sc&lt;script&gt;</c>), chú thích điều kiện IE, CSS mã hóa/thoát ký tự và data URI giả base64.
+    /// </summary>
     [Fact]
     public void BlocksSlashSeparatedAttributesNestedTagsConditionalCommentsAndEncodedCssAttacks()
     {
@@ -116,6 +136,9 @@ public class HtmlMailSanitizerTests
         Assert.DoesNotContain("not-base64", sanitized, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Đảm bảo khi trung hòa các đoạn CSS độc hại bị làm rối, phần chữ và thuộc tính CSS an toàn (như màu chữ) vẫn được giữ lại.
+    /// </summary>
     [Fact]
     public void PreservesSafeTextWhileNeutralizingObfuscatedCssAttacks()
     {
@@ -134,6 +157,10 @@ public class HtmlMailSanitizerTests
         Assert.DoesNotContain("alert(", sanitized, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Kiểm tra giải mã đúng <c>cid:</c> có khoảng trắng đệm hai bên và không cắt mất nội dung phía sau
+    /// khi trong thân thư có chuỗi văn bản chứa thẻ <c>&lt;/body&gt;</c>.
+    /// </summary>
     [Fact]
     public void ResolvesWhitespacePaddedCidAndPreservesBodyContainingLiteralClosingBodyTag()
     {
@@ -158,6 +185,10 @@ public class HtmlMailSanitizerTests
         Assert.Contains("Trailing paragraph", sanitized);
     }
 
+    /// <summary>
+    /// Xác nhận vòng lặp làm sạch CSS chặn đứng kỹ thuật chèn lồng lệnh để tái tạo lại
+    /// từ khóa nguy hiểm (<c>expression</c>, <c>@import</c>, <c>behavior:</c>) sau lượt xóa đầu tiên.
+    /// </summary>
     [Fact]
     public void BlocksNestedAndInterleavedCssDirectiveReconstructionAttacks()
     {

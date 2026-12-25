@@ -4,10 +4,15 @@ using EmailClient.UI;
 
 namespace EmailClient;
 
+// Tệp phụ (partial class) chứa mã áp dụng giao diện CartoonTheme và bố cục vùng đính kèm cho ComposeMailForm.
 public partial class ComposeMailForm
 {
+    /// <summary>
+    /// Áp dụng phong cách giao diện Cartoon cho cửa sổ soạn thư (banner máy bay giấy, các ô nhập, vùng soạn thảo và thanh chân trang).
+    /// </summary>
     private void ApplyTheme()
     {
+        // Bỏ qua khi đang mở bằng WinForms Designer.
         if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
         {
             return;
@@ -18,6 +23,7 @@ public partial class ComposeMailForm
             pnlOptionsRow, pnlSelectedFiles, pnlEditorCard, pnlEditorHost, pnlToBox, pnlSubjectBox);
         CartoonTheme.StyleConfettiCanvas(pnlMainContainer, compact: true);
         CartoonTheme.StyleHeroBanner(pnlHeroBanner, pnlHeroIcon, lblHeroTitle, null, HeroIconKind.PaperPlane);
+        // Badge chế độ soạn đổi màu vàng khi bật HTML, xám khi gửi văn bản thuần.
         CartoonTheme.StyleHeroPill(lblModeBadge, () => chkIsHtml.Checked
             ? (CartoonTheme.DuoGold, CartoonTheme.DuoGoldLedge, CartoonTheme.DuoGoldText)
             : (CartoonTheme.NeutralPillBg, CartoonTheme.NeutralPillLedge, CartoonTheme.NeutralPillText),
@@ -38,6 +44,9 @@ public partial class ComposeMailForm
         StyleAttachmentPanel();
     }
 
+    /// <summary>
+    /// Trang trí thẻ tùy chọn HTML và dải hiển thị tệp/ảnh đã chọn bên dưới (bo góc trên/dưới khớp với khung thẻ).
+    /// </summary>
     private void StyleAttachmentPanel()
     {
         CartoonTheme.StyleChunkyCard(pnlOptionsCard);
@@ -70,11 +79,15 @@ public partial class ComposeMailForm
             pnlSelectedFiles.Invalidate();
         };
 
+        // Tự động co giãn chiều cao vùng tùy chọn mỗi khi người dùng thêm hoặc xóa tệp/ảnh.
         flpSelectedFiles.ControlAdded += (_, _) => UpdateAttachmentPanel();
         flpSelectedFiles.ControlRemoved += (_, _) => UpdateAttachmentPanel();
         Shown += (_, _) => UpdateAttachmentPanel();
     }
 
+    /// <summary>
+    /// Ẩn hoặc hiện dải chứa chip tệp đính kèm và tính lại chiều cao thẻ <c>pnlOptionsCard</c> theo hệ số DPI.
+    /// </summary>
     private void UpdateAttachmentPanel()
     {
         bool hasFiles = flpSelectedFiles.Controls.Count > 0;

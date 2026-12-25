@@ -2,10 +2,20 @@ using System.Drawing.Drawing2D;
 
 namespace EmailClient.UI;
 
+// Tệp phụ (partial class) của CartoonTheme chuyên bọc các TextBox trong khung Panel bo góc có viền đổi màu khi focus.
 internal static partial class CartoonTheme
 {
+    /// <summary>
+    /// Tạo kiểu khung nhập một dòng đẹp mắt quanh <paramref name="textBox"/> (đổi nền/viền khi focus hoặc khóa),
+    /// đồng thời tự căn giữa theo chiều dọc mỗi khi khung thay đổi kích thước hoặc DPI.
+    /// </summary>
+    /// <param name="container">Panel đóng vai trò làm khung viền bo góc bên ngoài.</param>
+    /// <param name="textBox">Ô nhập văn bản một dòng nằm bên trong <paramref name="container"/>.</param>
+    /// <param name="reserveRight">Khoảng trống chừa lại bên phải (ví dụ để đặt nút Hiện/Ẩn mật khẩu).</param>
+    /// <param name="trailingControl">Control phụ nằm bên phải cần đồng bộ màu nền theo ô nhập (tùy chọn).</param>
     public static void StyleInputBox(Panel container, TextBox textBox, int reserveRight = 0, Control? trailingControl = null)
     {
+        // Hàm cục bộ đồng bộ màu nền của TextBox và control phụ theo trạng thái focus/enabled.
         void SyncColors()
         {
             bool isFocused = textBox.Focused && textBox.Enabled;
@@ -23,6 +33,7 @@ internal static partial class CartoonTheme
 
         StyleInputBorder(container, textBox, radius: 10f, inset: 4);
 
+        // Hàm cục bộ tính lại vị trí và chiều rộng TextBox nằm lọt gọn bên trong khung Panel.
         void LayoutInner()
         {
             const int left = 12;
@@ -41,6 +52,7 @@ internal static partial class CartoonTheme
         container.DpiChangedAfterParent += (_, _) => LayoutInner();
         container.Resize += (_, _) => { LayoutInner(); container.Invalidate(); };
         container.MouseDown += (_, _) => { if (textBox.Enabled && !textBox.Focused) textBox.Focus(); };
+        // Hàm cục bộ làm mới màu nền và yêu cầu vẽ lại viền khung.
         void RefreshColors(object? sender, EventArgs e)
         {
             SyncColors();
@@ -55,6 +67,13 @@ internal static partial class CartoonTheme
         LayoutInner();
     }
 
+    /// <summary>
+    /// Tạo kiểu khung nhập nhiều dòng (dùng cho ô soạn nội dung thư), hỗ trợ nhãn gợi ý (placeholder)
+    /// tự ẩn đi khi người dùng bấm vào gõ chữ.
+    /// </summary>
+    /// <param name="container">Panel khung viền bao quanh.</param>
+    /// <param name="textBox">Ô nhập văn bản nhiều dòng.</param>
+    /// <param name="placeholder">Nhãn chữ gợi ý hiện khi ô trống và chưa có focus (tùy chọn).</param>
     public static void StyleMultilineInputBox(Panel container, TextBox textBox, Label? placeholder = null)
     {
         bool lastFocused = textBox.Focused && textBox.Enabled;
@@ -78,6 +97,7 @@ internal static partial class CartoonTheme
             }
         }
 
+        // Hàm cục bộ đồng bộ màu nền, ẩn/hiện placeholder và chỉ vẽ lại viền khi thực sự cần.
         void SyncState(bool repaintBorder)
         {
             bool isEnabled = textBox.Enabled;
@@ -128,6 +148,13 @@ internal static partial class CartoonTheme
         SyncState(repaintBorder: true);
     }
 
+    /// <summary>
+    /// Đăng ký vẽ khung viền bo góc, nền và đường rãnh nhấn nhẹ ở cạnh trên cho ô nhập liệu.
+    /// </summary>
+    /// <param name="container">Panel đóng vai trò khung viền.</param>
+    /// <param name="textBox">TextBox bên trong (dùng để kiểm tra trạng thái Focused và Enabled).</param>
+    /// <param name="radius">Bán kính bo tròn 4 góc khung.</param>
+    /// <param name="inset">Khoảng thụt vào hai đầu của đường rãnh nhấn mảnh phía trên.</param>
     private static void StyleInputBorder(Panel container, TextBox textBox, float radius, int inset)
     {
         container.Paint += (_, e) =>

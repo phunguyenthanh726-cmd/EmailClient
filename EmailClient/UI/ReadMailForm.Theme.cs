@@ -3,10 +3,15 @@ using EmailClient.UI;
 
 namespace EmailClient;
 
+// Tệp phụ (partial class) chứa mã áp dụng giao diện CartoonTheme cho ReadMailForm.
 public partial class ReadMailForm
 {
+    /// <summary>
+    /// Áp dụng phong cách giao diện Cartoon cho cửa sổ đọc thư (banner thư mở, avatar người gửi, thẻ đính kèm vàng kem và thẻ nội dung).
+    /// </summary>
     private void ApplyTheme()
     {
+        // Bỏ qua khi đang mở trong WinForms Designer.
         if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
         {
             return;
@@ -16,6 +21,7 @@ public partial class ReadMailForm
             pnlHeroBanner, pnlHeroIcon, pnlContainer, pnlHeaderCard, pnlSenderAvatar, pnlAttachmentCard, pnlBodyCard);
         CartoonTheme.StyleConfettiCanvas(pnlContainer, compact: true);
         CartoonTheme.StyleHeroBanner(pnlHeroBanner, pnlHeroIcon, lblHeroTitle, null, HeroIconKind.OpenLetter);
+        // Badge đổi màu tím cho thư HTML và màu xanh da trời cho thư văn bản thuần.
         CartoonTheme.StyleHeroPill(lblFormatBadge, () => wbHtmlBody.Visible
             ? (CartoonTheme.OrchidPurple, CartoonTheme.OrchidLedge, Color.White)
             : (CartoonTheme.DuoSky, CartoonTheme.DuoSkyLedge, Color.White), glossy: false);
@@ -33,6 +39,10 @@ public partial class ReadMailForm
         CartoonTheme.StyleToyButton(btnReply, ToyButtonStyle.Sky);
     }
 
+    /// <summary>
+    /// Tách bỏ tiền tố <c>"Từ:"</c> trên nhãn <c>lblFrom</c> để lấy đúng tên người gửi dùng vẽ chữ cái đầu trên avatar.
+    /// </summary>
+    /// <returns>Tên người gửi (hoặc địa chỉ email nếu không có tên hiển thị).</returns>
     private string GetSenderName()
     {
         const string prefix = "Từ:";
@@ -42,6 +52,11 @@ public partial class ReadMailForm
             : sender;
     }
 
+    /// <summary>
+    /// Tự động trang trí nút tệp đính kèm mới thêm và tính lại chiều cao thẻ chứa tệp theo hệ số DPI.
+    /// </summary>
+    /// <param name="sender">Khung chứa các chip tệp đính kèm (<c>flpAttachments</c>).</param>
+    /// <param name="e">Thông tin control vừa được thêm vào.</param>
     private void OnAttachmentAdded(object? sender, ControlEventArgs e)
     {
         if (e.Control is not Button chip)
